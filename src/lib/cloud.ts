@@ -3,8 +3,8 @@
 import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js'
 
 // The anon key is public by design. Row level security in supabase/schema.sql protects the data.
-const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? ''
-const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? ''
+const URL = (import.meta.env.VITE_SUPABASE_URL as string | undefined) ?? 'https://chlolemikwbgejlluwhb.supabase.co'
+const KEY = (import.meta.env.VITE_SUPABASE_ANON_KEY as string | undefined) ?? 'sb_publishable_q4g7MzuQZrULuHtYdxFzWQ_wG6ZMwWw'
 
 export const supabase: SupabaseClient | null = URL && KEY ? createClient(URL, KEY) : null
 export const cloudEnabled = !!supabase
