@@ -9,6 +9,7 @@ export type Exercise =
   | { type: 'speak-open'; prompt: string; topic: string; seconds: number; think: number; checklist: string[]; character: CharacterId }
   | { type: 'write'; mode: 'cut' | 'hedge' | 'free'; prompt: string; start?: string; maxWords?: number; minWords?: number; model: string; character: CharacterId }
   | { type: 'breathe'; prompt: string; cycles: number }
+  | { type: 'camera'; prompt: string; instruction: string; seconds: number; checklist: string[]; character: CharacterId }
   | { type: 'speak-pace'; prompt: string; passage: string; min: number; max: number; character: CharacterId }
 
 export interface Lesson {

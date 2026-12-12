@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Exercise } from '../content/types'
 import { Character } from './Characters'
 import { useRecorder, transcriptionSupported, fmtTime } from '../lib/recorder'
@@ -383,6 +383,79 @@ export function SpeakPaceEx({ ex, onResult, locked }: Props<'speak-pace'>) {
         {missed && !live && <p className="small" style={{ color: 'var(--amber)', textAlign: 'center', margin: 0 }}>We didn’t catch the whole passage. Tap and read it all the way through.</p>}
       </div>
       {!locked && !live && <button className="link-btn" onClick={() => onResult({ correct: null, title: 'Skipped for now', detail: 'Speaking exercises never cost Breath.' })}>Can’t speak now</button>}
+    </div>
+  )
+}
+
+/* ---------- Camera mirror drill (nothing is recorded) ---------- */
+export function CameraEx({ ex, onResult, locked }: Props<'camera'>) {
+  const video = useRef<HTMLVideoElement>(null)
+  const stream = useRef<MediaStream | null>(null)
+  const [phase, setPhase] = useState<'ready' | 'live' | 'check'>('ready')
+  const [left, setLeft] = useState(ex.seconds)
+  const [err, setErr] = useState<string | null>(null)
+  const [ticks, setTicks] = useState<boolean[]>(ex.checklist.map(() => false))
+
+  const stopCam = () => { stream.current?.getTracks().forEach((t) => t.stop()); stream.current = null }
+  useEffect(() => stopCam, [])
+
+  const begin = async () => {
+    setErr(null)
+    try {
+      const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false })
+      stream.current = s
+      setLeft(ex.seconds)
+      setPhase('live')
+      sfx.recStart()
+      requestAnimationFrame(() => { if (video.current) video.current.srcObject = s })
+    } catch {
+      setErr('Podium needs your camera for this drill. Allow access in your browser, or skip it for now.')
+    }
+  }
+
+  useEffect(() => {
+    if (phase !== 'live') return
+    if (left <= 0) { stopCam(); sfx.recStop(); setPhase('check'); return }
+    if (left <= 3) sfx.tick(left === 1)
+    const t = setTimeout(() => setLeft((n) => n - 1), 1000)
+    return () => clearTimeout(t)
+  }, [phase, left])
+
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      <Prompt text={ex.prompt} character={ex.character} />
+      <div className="card" style={{ fontSize: 15, lineHeight: 1.55 }}>{ex.instruction}</div>
+      {phase === 'ready' && (
+        <>
+          <button className="btn red" onClick={begin}>Open the mirror ({ex.seconds}s)</button>
+          {err && <p className="small" style={{ color: '#ff8a8c', margin: 0 }}>{err}</p>}
+          {!locked && <button className="link-btn" onClick={() => onResult({ correct: null, title: 'Skipped for now', detail: 'Try this one when you can use your camera.' })}>Can’t use camera now</button>}
+        </>
+      )}
+      {phase === 'live' && (
+        <div style={{ position: 'relative' }}>
+          <video ref={video} autoPlay muted playsInline style={{ transform: 'scaleX(-1)' }} />
+          <div style={{ position: 'absolute', top: 10, right: 12, padding: '4px 10px', borderRadius: 10, background: 'rgba(0,0,0,.55)', fontFamily: 'var(--display)', fontSize: 22 }}>{left}</div>
+          <p className="small muted" style={{ margin: '8px 0 0', textAlign: 'center' }}>Nothing is recorded. This is just your mirror.</p>
+          <button className="link-btn" style={{ display: 'block', margin: '0 auto' }} onClick={() => setLeft(0)}>Done early</button>
+        </div>
+      )}
+      {phase === 'check' && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="eyebrow">Be honest with yourself</div>
+          {ex.checklist.map((c, i) => (
+            <label key={c} style={{ display: 'flex', gap: 10, alignItems: 'center', fontSize: 15 }}>
+              <input type="checkbox" checked={ticks[i]} disabled={locked} onChange={() => setTicks(ticks.map((t, k) => (k === i ? !t : t)))} style={{ width: 22, height: 22, accentColor: '#2EC4B6' }} />{c}
+            </label>
+          ))}
+          {!locked && (
+            <>
+              <button className="btn" onClick={() => onResult({ correct: null, title: `${ticks.filter(Boolean).length} of ${ex.checklist.length} checked`, detail: ticks.every(Boolean) ? 'Presence like that fills a room.' : 'Repeat this drill in front of a real mirror today.' })}>Done</button>
+              <button className="link-btn" onClick={() => { setTicks(ex.checklist.map(() => false)); setPhase('ready') }}>Try again</button>
+            </>
+          )}
+        </div>
+      )}
     </div>
   )
 }

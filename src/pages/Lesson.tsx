@@ -3,7 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { findLesson } from '../content'
 import type { Exercise } from '../content/types'
 import { useStore } from '../lib/store'
-import { BreatheEx, SpeakPaceEx, ChoiceEx, LearnEx, MatchEx, OrderEx, SpeakLineEx, SpeakOpenEx, WriteEx, type ExResult } from '../components/Exercises'
+import { BreatheEx, CameraEx, SpeakPaceEx, ChoiceEx, LearnEx, MatchEx, OrderEx, SpeakLineEx, SpeakOpenEx, WriteEx, type ExResult } from '../components/Exercises'
 import { BreathIcon, CloseIcon } from '../components/Icons'
 import { Character } from '../components/Characters'
 import * as sfx from '../lib/sound'
@@ -101,6 +101,7 @@ export default function LessonPage() {
         {ex.type === 'speak-open' && <SpeakOpenEx ex={ex} onResult={onResult} locked={!!result} />}
         {ex.type === 'write' && <WriteEx ex={ex} onResult={onResult} locked={!!result} setCheck={setCheck} />}
         {ex.type === 'breathe' && <BreatheEx ex={ex} onResult={onResult} locked={!!result} />}
+        {ex.type === 'camera' && <CameraEx ex={ex} onResult={onResult} locked={!!result} />}
         {ex.type === 'speak-pace' && <SpeakPaceEx ex={ex} onResult={onResult} locked={!!result} />}
       </div>
 
