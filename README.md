@@ -2,12 +2,12 @@
 
 A gamified articulation trainer for **The Podium School of Articulation**: bite-sized lessons, streaks, XP and daily goals, with speaking at the core.
 
-This draft has Act 1 (Foundations, Module 1), Act 2 (The Voice, Module 3) Act 3 (Shaping a Speech, Module 2) from *The Podium Effect*, and Act 4 (Presence) with camera mirror drills.
+The full course is in: 8 Acts and 59 Scenes built on *The Podium Effect*. Act 1 Foundations, Act 2 The Voice, Act 3 Shaping a Speech, Act 4 Presence (camera mirror drills), Act 5 The Written Word, Act 6 The MC, Act 7 Persuasion and Leadership, and Act 8 Real Rooms, which ends with the Opening Night graduation speech. Every Act closes with a recorded Rehearsal in the Mirror.
 
 ## What's in the draft
 
 - **Onboarding**: name, goal, daily goal, streak target, then straight into lesson 1
-- **The Stage Path**: Act 1's six Scenes as pillar nodes, plus a recorded Rehearsal
+- **The Stage Path**: every Act's Scenes as pillar nodes, plus a recorded Rehearsal
 - **Lesson player** with eight exercise types: learn cards, multiple choice, match pairs, put in order, say-this-line (speech recognition), open speaking with think time and a self-check, writing (cut the clutter, kill the hedge, free text), and guided box breathing
 - **The Mirror**: record a 1 to 2 minute take on camera or audio only, then review it three ways (Vinh Giang's method): **Read it** (live transcript with fillers and hedges highlighted), **Hear it** (audio only with a volume waveform), **See it** (muted video with a presence checklist). Pace, fillers, hedges, pauses and pitch range are measured in the browser; Clarity and Delivery are scored automatically, Structure and Presence by self-check
 - **Curtain Call** sequence after every lesson or take: applause, star confetti, XP, accuracy and time, then the **Spotlight streak** screen, then **Daily Cues** and the prop box
@@ -19,7 +19,7 @@ Progress is saved in the browser (localStorage). Recordings never leave the devi
 
 ## Not in this draft yet
 
-Accounts and sync, Halls (leagues), friends, the Box Office shop, Acts 5 to 8, AI grading of structure and body language (needs a backend), push notifications.
+Accounts and sync, Halls (leagues), friends, the Box Office shop, a Podium certificate after Opening Night, AI grading of structure and body language (needs a backend), push notifications.
 
 ## Run it
 
@@ -37,7 +37,7 @@ It's a static site. On Vercel or Netlify, import the repo; build command `npm ru
 
 ## Where things live
 
-- `src/content/act1.ts`, `act2.ts`: lesson content (edit lessons here); `src/content/index.ts` lists the Acts
+- `src/content/act1.ts` to `act8.ts`: lesson content (edit lessons here); `src/content/index.ts` lists the Acts
 - `src/components/Exercises.tsx`: exercise types
 - `src/pages/Mirror.tsx`: the record-and-review studio
 - `src/lib/analyze.ts`: filler, hedge, pace, pause and pitch analysis

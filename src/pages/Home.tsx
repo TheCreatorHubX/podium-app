@@ -91,7 +91,8 @@ export default function Home() {
             <LockIcon />
           </div>
         ))}
-        <p className="muted small" style={{ textAlign: 'center' }}>More Acts open as the course is written.</p>
+        {ACTS.length < ACT_TITLES.length && <p className="muted small" style={{ textAlign: 'center' }}>More Acts open as the course is written.</p>}
+        {ACTS.length >= ACT_TITLES.length && <p className="muted small" style={{ textAlign: 'center' }}>Opening Night is the final curtain. Finish it to graduate from the Podium.</p>}
       </div>
     </>
   )
