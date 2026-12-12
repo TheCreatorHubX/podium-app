@@ -2,7 +2,7 @@ import TopBar from '../components/TopBar'
 import { Character } from '../components/Characters'
 import { ChestIcon } from '../components/Icons'
 import { dailyCues, useStore } from '../lib/store'
-import { chime } from '../lib/sound'
+import { chestOpen } from '../lib/sound'
 
 export default function Cues() {
   const { state, claimCues } = useStore()
@@ -36,7 +36,7 @@ export default function Cues() {
             <div style={{ fontWeight: 800 }}>Prop box</div>
             <div className="muted small">{state.cues.claimed ? 'Opened today. +25 Stars' : 'Finish all three cues to open it'}</div>
           </div>
-          {all && !state.cues.claimed && <button className="btn teal" style={{ width: 'auto', height: 46 }} onClick={() => { claimCues(); chime() }}>Open</button>}
+          {all && !state.cues.claimed && <button className="btn teal" style={{ width: 'auto', height: 46 }} onClick={() => { claimCues(); chestOpen() }}>Open</button>}
         </div>
         <div className="card" style={{ opacity: 0.65 }}>
           <div className="eyebrow" style={{ color: 'var(--text-4)' }}>Monthly Medal · coming soon</div>

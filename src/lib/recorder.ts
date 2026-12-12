@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { detectPitch, type Frame } from './analyze'
+import { recStart, recStop } from './sound'
 
 // Minimal typing for the Web Speech API (Chrome, Edge, Safari).
 interface SpeechRecognitionLike {
@@ -76,6 +77,7 @@ export function useRecorder(opts: { video: boolean; maxSeconds?: number; lang?: 
     const r = refs.current
     if (r.stopping || !r.rec) return
     r.stopping = true
+    recStop()
     r.recog?.stop()
     if (r.rec.state !== 'inactive') r.rec.stop()
   }, [])
@@ -165,6 +167,7 @@ export function useRecorder(opts: { video: boolean; maxSeconds?: number; lang?: 
 
       r.startedAt = performance.now()
       rec.start(250)
+      recStart()
       setState('recording')
       r.timer = window.setInterval(() => {
         const secs = (performance.now() - r.startedAt) / 1000

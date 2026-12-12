@@ -4,6 +4,7 @@ import { Character } from './Characters'
 import { useRecorder, transcriptionSupported, fmtTime } from '../lib/recorder'
 import { findHedges, lineMatch, textMetrics, tokenize } from '../lib/analyze'
 import { MicIcon, StopIcon } from './Icons'
+import * as sfx from '../lib/sound'
 
 export interface ExResult {
   correct: boolean | null // null = practice, not graded
@@ -83,9 +84,10 @@ export function MatchEx({ ex, onResult }: Props<'match'>) {
     if (left === null) return
     if (ex.pairs[left][1] === val) {
       const next = new Set(done); next.add(left); setDone(next); setLeft(null)
+      if (next.size < ex.pairs.length) sfx.pairPop(next.size - 1)
       if (next.size === ex.pairs.length) onResult({ correct: mistakes <= 1, title: mistakes ? `${mistakes} mismatch${mistakes > 1 ? 'es' : ''}` : 'All matched!' })
     } else {
-      setMistakes((m) => m + 1); setWrong(val); setTimeout(() => setWrong(null), 500)
+      setMistakes((m) => m + 1); setWrong(val); sfx.wrong(); setTimeout(() => setWrong(null), 500)
     }
   }
   return (
@@ -204,6 +206,7 @@ export function SpeakOpenEx({ ex, onResult, locked }: Props<'speak-open'>) {
   useEffect(() => {
     if (phase !== 'think') return
     if (thinkLeft <= 0) { setPhase('speak'); void rec.start(); return }
+    sfx.tick(thinkLeft === 1)
     const t = setTimeout(() => setThinkLeft((n) => n - 1), 1000)
     return () => clearTimeout(t)
   }, [phase, thinkLeft, rec.start])
@@ -318,6 +321,7 @@ export function BreatheEx({ ex, onResult }: Props<'breathe'>) {
     return () => clearTimeout(t)
   }, [running, tick, total, onResult])
   const phase = Math.floor((tick % 16) / 4)
+  useEffect(() => { if (running && tick % 4 === 0 && tick < total) sfx.breathCue(phase as 0 | 1 | 2 | 3) }, [running, tick, phase, total])
   const within = (tick % 4) + 1
   const scale = phase === 0 ? 0.6 + within * 0.1 : phase === 1 ? 1 : phase === 2 ? 1 - within * 0.1 : 0.6
   return (

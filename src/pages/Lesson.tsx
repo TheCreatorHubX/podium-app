@@ -6,6 +6,7 @@ import { useStore } from '../lib/store'
 import { BreatheEx, ChoiceEx, LearnEx, MatchEx, OrderEx, SpeakLineEx, SpeakOpenEx, WriteEx, type ExResult } from '../components/Exercises'
 import { BreathIcon, CloseIcon } from '../components/Icons'
 import { Character } from '../components/Characters'
+import * as sfx from '../lib/sound'
 
 const COSTS_BREATH: Exercise['type'][] = ['choice', 'match', 'order', 'write']
 const PRAISE = ['Nicely done!', 'Brilliant!', 'That landed!', 'Spot on!', 'The room is with you!']
@@ -31,11 +32,12 @@ export default function LessonPage() {
   const ex = lesson?.exercises[exIndex]
 
   useEffect(() => { setCheckFn(null) }, [pos])
+  useEffect(() => { sfx.micTap() }, [])
 
   const onResult = useCallback((r: ExResult) => {
     if (!ex) return
     if (r.correct !== null && COSTS_BREATH.includes(ex.type)) {
-      if (!spendBreath()) { setNoBreath(true); return }
+      if (!spendBreath()) { setNoBreath(true); sfx.deflate(); return }
     }
     const st = stats.current
     const firstTime = !st.seen.has(exIndex)
@@ -44,11 +46,12 @@ export default function LessonPage() {
     if (r.correct !== null && firstTime) { st.graded++; if (r.correct) st.firstTryCorrect++ }
     if (r.correct === true) {
       st.run++
-      if (st.run % 5 === 0) { refundBreath(1); setToast('5 in a row! +1 Breath') ; setTimeout(() => setToast(null), 1800) }
+      if (st.run % 5 === 0) { refundBreath(1); setTimeout(() => { sfx.combo(); sfx.breathIn() }, 500); setToast('5 in a row! +1 Breath') ; setTimeout(() => setToast(null), 1800) }
     } else if (r.correct === false) {
       st.run = 0
       setQueue((q) => [...q, exIndex]) // try it again at the end
     }
+    if (r.correct === false) sfx.wrong(); else if (r.title !== 'Skipped for now') sfx.correct()
     setResult(r)
   }, [ex, exIndex, spendBreath, refundBreath])
 
@@ -73,6 +76,7 @@ export default function LessonPage() {
       nav('/curtain-call', { replace: true, state: { ...r, title: lesson.title } })
       return
     }
+    sfx.swoosh()
     setPos(pos + 1)
   }
 
@@ -82,7 +86,7 @@ export default function LessonPage() {
   return (
     <div className="screen" style={{ paddingBottom: result || footerNeeded ? 0 : 24 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button onClick={() => setConfirmQuit(true)} aria-label="Quit lesson" style={{ background: 'none', border: 'none', width: 44, height: 44 }}><CloseIcon /></button>
+        <button onClick={() => { setConfirmQuit(true); sfx.deflate() }} aria-label="Quit lesson" style={{ background: 'none', border: 'none', width: 44, height: 44 }}><CloseIcon /></button>
         <div className="progress"><div style={{ width: `${progress}%` }} /></div>
         <div className="stat" style={{ color: 'var(--teal)' }}><BreathIcon />{state.breath}</div>
       </div>

@@ -8,6 +8,7 @@ import { useRecorder, transcriptionSupported, fmtTime, type Take } from '../lib/
 import { audioMetrics, clarityScore, deliveryScore, paceLabel, textMetrics, tokenize, type AudioMetrics, type TextMetrics } from '../lib/analyze'
 import { useStore } from '../lib/store'
 import type { CurtainCallState } from './CurtainCall'
+import * as sfx from '../lib/sound'
 
 const STRUCTURE = ['My point came in the first sentence', 'I gave a clear reason', 'I used an example or story', 'I ended on a strong line, not “that’s all”']
 const PRESENCE = ['I looked at the lens most of the time', 'My hands were still or purposeful', 'My face matched my words', 'I sat or stood tall']
@@ -32,6 +33,7 @@ export default function Mirror() {
   useEffect(() => {
     if (phase !== 'think') return
     if (think <= 0) { setPhase('record'); void rec.start(); return }
+    if (think <= 3) sfx.tick(think === 1)
     const t = setTimeout(() => setThink((n) => n - 1), 1000)
     return () => clearTimeout(t)
   }, [phase, think, rec.start])
@@ -41,6 +43,7 @@ export default function Mirror() {
   useEffect(() => { if (rec.state === 'error') setPhase('setup') }, [rec.state])
 
   const spin = () => {
+    sfx.swoosh()
     let p = prompt
     while (p === prompt) p = MIRROR_PROMPTS[Math.floor(Math.random() * MIRROR_PROMPTS.length)]
     setPrompt(p)

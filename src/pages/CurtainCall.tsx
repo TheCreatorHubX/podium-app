@@ -4,7 +4,7 @@ import { Character } from '../components/Characters'
 import Confetti from '../components/Confetti'
 import { ChestIcon, CheckIcon } from '../components/Icons'
 import { addDays, dailyCues, dayKey, STREAK_MILESTONES, useStore } from '../lib/store'
-import { applause, chime } from '../lib/sound'
+import { applause, chestOpen, combo, crowdOoh, fanfare, spotlightOn } from '../lib/sound'
 import { fmtTime } from '../lib/recorder'
 
 export interface CurtainCallState {
@@ -29,8 +29,13 @@ export default function CurtainCall() {
   const [step, setStep] = useState<'stats' | 'streak' | 'cues'>('stats')
   const [open, setOpen] = useState(false)
 
-  useEffect(() => { if (r) { applause(); setTimeout(chime, 300) } }, [r])
-  useEffect(() => { if (step === 'streak') chime() }, [step])
+  useEffect(() => { if (r) { fanfare(); applause() } }, [r])
+  useEffect(() => {
+    if (step !== 'streak' || !r) return
+    spotlightOn()
+    const t = setTimeout(() => { crowdOoh(); if (r.milestone) combo() }, 650)
+    return () => clearTimeout(t)
+  }, [step, r])
 
   if (!r) return <Navigate to="/" replace />
 
@@ -119,7 +124,7 @@ export default function CurtainCall() {
         )
       })}
       {allCues && !state.cues.claimed && (
-        <button className="btn teal" onClick={() => { setOpen(true); claimCues(); chime() }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
+        <button className="btn teal" onClick={() => { setOpen(true); claimCues(); chestOpen() }} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10 }}>
           <ChestIcon size={30} /> Open your prop box
         </button>
       )}

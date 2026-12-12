@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Character } from '../components/Characters'
 import { useStore } from '../lib/store'
+import { unlock } from '../lib/sound'
 
 const GOALS = [
   'Speak with clarity',
@@ -80,7 +81,7 @@ export default function Onboarding() {
       )}
 
       <div style={{ marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <button className="btn" disabled={(step === 1 && !name.trim()) || (step === 2 && !goal)} onClick={() => (step < 4 ? setStep(step + 1) : finish())}>
+        <button className="btn" disabled={(step === 1 && !name.trim()) || (step === 2 && !goal)} onClick={() => { if (step < 4) { setStep(step + 1) } else { unlock(); finish() } }}>
           {step === 0 ? 'Get started' : step === 4 ? 'Take the stage' : 'Continue'}
         </button>
       </div>

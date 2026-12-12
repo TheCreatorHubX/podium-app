@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { press, tap } from './lib/sound'
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
 import { StoreProvider, useStore } from './lib/store'
 import Onboarding from './pages/Onboarding'
@@ -21,6 +23,16 @@ function TabBar() {
 }
 
 function Shell() {
+  useEffect(() => {
+    const onClick = (e: MouseEvent) => {
+      const el = (e.target as HTMLElement).closest('button, a') as HTMLElement | null
+      if (!el || (el as HTMLButtonElement).disabled || el.dataset.silent !== undefined) return
+      if (el.classList.contains('btn') || el.classList.contains('mic')) press()
+      else tap()
+    }
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [])
   const { state } = useStore()
   const loc = useLocation()
   if (!state.onboarded && loc.pathname !== '/welcome') return <Navigate to="/welcome" replace />

@@ -2,9 +2,12 @@ import TopBar from '../components/TopBar'
 import { Character, CHARACTER_NAMES, type CharacterId } from '../components/Characters'
 import { addDays, dayKey, useStore } from '../lib/store'
 import { fmtTime } from '../lib/recorder'
+import { useState } from 'react'
+import { setSoundOn, soundOn, unlock } from '../lib/sound'
 
 export default function Me() {
   const { state, update, reset } = useStore()
+  const [sound, setSound] = useState(soundOn())
   const today = dayKey()
   const last7 = Array.from({ length: 7 }, (_, i) => addDays(today, i - 6))
   const maxXp = Math.max(state.dailyGoalXp, ...last7.map((d) => state.xpByDay[d] ?? 0))
@@ -64,6 +67,10 @@ export default function Me() {
           </div>
         </div>
 
+        <label className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600 }}>
+          Sound effects and vibration
+          <input type="checkbox" checked={sound} onChange={(e) => { setSoundOn(e.target.checked); setSound(e.target.checked); if (e.target.checked) unlock() }} style={{ width: 24, height: 24, accentColor: '#FBB000' }} />
+        </label>
         <label className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600 }}>
           Light mode
           <input type="checkbox" checked={state.theme === 'light'} onChange={(e) => update((s) => ({ ...s, theme: e.target.checked ? 'light' : 'dark' }))} style={{ width: 24, height: 24, accentColor: '#FBB000' }} />
