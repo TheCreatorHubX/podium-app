@@ -24,6 +24,7 @@ export interface TakeRecord {
   delivery: number
   structure: number | null
   presence: number | null
+  rehearsal?: string
 }
 
 export interface CueProgress {

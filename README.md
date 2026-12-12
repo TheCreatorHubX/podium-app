@@ -2,7 +2,7 @@
 
 A gamified articulation trainer for **The Podium School of Articulation**: bite-sized lessons, streaks, XP and daily goals, with speaking at the core.
 
-This is the **first web app draft** (Act 1: Foundations, from *The Podium Effect*).
+This draft has Act 1 (Foundations, Module 1) and Act 2 (The Voice, Module 3) from *The Podium Effect*.
 
 ## What's in the draft
 
@@ -19,7 +19,7 @@ Progress is saved in the browser (localStorage). Recordings never leave the devi
 
 ## Not in this draft yet
 
-Accounts and sync, Halls (leagues), friends, the Box Office shop, Acts 2 to 8, AI grading of structure and body language (needs a backend), push notifications.
+Accounts and sync, Halls (leagues), friends, the Box Office shop, Acts 3 to 8, AI grading of structure and body language (needs a backend), push notifications.
 
 ## Run it
 
@@ -37,7 +37,7 @@ It's a static site. On Vercel or Netlify, import the repo; build command `npm ru
 
 ## Where things live
 
-- `src/content/act1.ts`: lesson content (edit lessons here)
+- `src/content/act1.ts`, `act2.ts`: lesson content (edit lessons here); `src/content/index.ts` lists the Acts
 - `src/components/Exercises.tsx`: exercise types
 - `src/pages/Mirror.tsx`: the record-and-review studio
 - `src/lib/analyze.ts`: filler, hedge, pace, pause and pitch analysis

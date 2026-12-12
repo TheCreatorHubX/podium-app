@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import type { Exercise } from '../content/types'
 import { Character } from './Characters'
 import { useRecorder, transcriptionSupported, fmtTime } from '../lib/recorder'
-import { findHedges, lineMatch, textMetrics, tokenize } from '../lib/analyze'
+import { findHedges, lineMatch, textMetrics, tokenize, voicedSpan } from '../lib/analyze'
 import { MicIcon, StopIcon } from './Icons'
 import * as sfx from '../lib/sound'
 
@@ -154,6 +154,13 @@ function MicButton({ live, onClick, level }: { live: boolean; onClick: () => voi
   )
 }
 
+/** Renders *word* as a highlighted, stressed word. */
+function Emph({ text }: { text: string }) {
+  return <>{text.split(/(\*[^*]+\*)/).map((part, i) => part.startsWith('*') && part.endsWith('*')
+    ? <span key={i} style={{ color: 'var(--amber)', fontSize: '1.15em', textDecoration: 'underline', textUnderlineOffset: 6 }}>{part.slice(1, -1)}</span>
+    : <span key={i}>{part}</span>)}</>
+}
+
 /* ---------- Speak a line ---------- */
 export function SpeakLineEx({ ex, onResult, locked }: Props<'speak-line'>) {
   const rec = useRecorder({ video: false, maxSeconds: 15 })
@@ -175,7 +182,7 @@ export function SpeakLineEx({ ex, onResult, locked }: Props<'speak-line'>) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 18, alignItems: 'stretch' }}>
       <Prompt text={ex.prompt} character={ex.character} />
-      <div className="card" style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.45, textAlign: 'center', padding: 22 }}>“{ex.line}”</div>
+      <div className="card" style={{ fontSize: 21, fontWeight: 700, lineHeight: 1.45, textAlign: 'center', padding: 22 }}>“<Emph text={ex.line} />”</div>
       {ex.tip && <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>{ex.tip}</p>}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginTop: 8 }}>
         <MicButton live={rec.state === 'recording'} level={rec.level} onClick={() => (rec.state === 'recording' ? rec.stop() : rec.start())} />
@@ -335,6 +342,47 @@ export function BreatheEx({ ex, onResult }: Props<'breathe'>) {
       <div className="display" style={{ fontSize: 28, color: 'var(--amber)' }}>{running ? phases[phase] : 'Ready?'}</div>
       <div className="muted small">Round {Math.min(ex.cycles, Math.floor(tick / 16) + 1)} of {ex.cycles}</div>
       {!running && tick === 0 && <button className="btn" onClick={() => setRunning(true)}>Begin</button>}
+    </div>
+  )
+}
+
+/* ---------- Read a passage at a target pace ---------- */
+export function SpeakPaceEx({ ex, onResult, locked }: Props<'speak-pace'>) {
+  const rec = useRecorder({ video: false, maxSeconds: 40 })
+  const [missed, setMissed] = useState(false)
+  const words = ex.passage.split(/\s+/).length
+  useEffect(() => {
+    if (rec.state !== 'done' || !rec.take || locked) return
+    const span = voicedSpan(rec.take.frames) || rec.take.seconds
+    const wpm = Math.round(words / (span / 60))
+    if (wpm > 280 || span < 1.5) { setMissed(true); rec.reset(); return }
+    setMissed(false)
+    const ok = wpm >= ex.min && wpm <= ex.max
+    onResult({
+      correct: ok,
+      title: ok ? `${wpm} words a minute. Right on target!` : wpm < ex.min ? `${wpm} words a minute: a touch slow` : `${wpm} words a minute: a touch fast`,
+      detail: `Target: ${ex.min} to ${ex.max} words a minute.`,
+      speakSeconds: rec.take.seconds,
+    })
+  }, [rec.state, rec.take, ex, words, onResult, locked, rec])
+  const live = rec.state === 'recording'
+  const pct = Math.min(100, (rec.elapsed / ((words / ((ex.min + ex.max) / 2)) * 60)) * 100)
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <Prompt text={ex.prompt} character={ex.character} />
+      <div className="card" style={{ fontSize: 18, lineHeight: 1.6, fontWeight: 600 }}>{ex.passage}</div>
+      <div>
+        <div className="small muted" style={{ display: 'flex', justifyContent: 'space-between' }}><span>Target pace</span><span>{ex.min}–{ex.max} wpm</span></div>
+        <div className="bar" style={{ marginTop: 6 }}><div style={{ width: `${live ? pct : 0}%`, transition: 'width .2s linear' }} /></div>
+        <p className="small muted" style={{ margin: '6px 0 0' }}>The bar shows where an on-target reader would be.</p>
+      </div>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
+        <MicButton live={live} level={rec.level} onClick={() => (live ? rec.stop() : rec.start())} />
+        <span className="muted small">{live ? `Reading… ${fmtTime(rec.elapsed)} · tap when done` : 'Tap, then read the passage aloud'}</span>
+        {rec.error && <p className="small" style={{ color: '#ff8a8c', textAlign: 'center', margin: 0 }}>{rec.error}</p>}
+        {missed && !live && <p className="small" style={{ color: 'var(--amber)', textAlign: 'center', margin: 0 }}>We didn’t catch the whole passage. Tap and read it all the way through.</p>}
+      </div>
+      {!locked && !live && <button className="link-btn" onClick={() => onResult({ correct: null, title: 'Skipped for now', detail: 'Speaking exercises never cost Breath.' })}>Can’t speak now</button>}
     </div>
   )
 }

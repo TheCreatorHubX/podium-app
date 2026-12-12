@@ -173,3 +173,15 @@ export function lineMatch(target: string, heard: string) {
 export function findHedges(text: string) {
   return tokenize(text).filter((t) => t.kind === 'hedge').map((t) => t.text.toLowerCase().replace(/[^a-z' ]/g, ''))
 }
+
+/** Seconds between the first and last voiced frame, so silence before and after doesn't count. */
+export function voicedSpan(frames: Frame[]): number {
+  if (frames.length < 5) return 0
+  const dbs = frames.map((f) => f.db).sort((a, b) => a - b)
+  const floor = dbs[Math.floor(dbs.length * 0.15)]
+  const peak = dbs[Math.floor(dbs.length * 0.95)]
+  const threshold = floor + Math.max(6, (peak - floor) * 0.3)
+  const voiced = frames.filter((f) => f.db > threshold)
+  if (voiced.length < 2) return 0
+  return voiced[voiced.length - 1].t - voiced[0].t
+}

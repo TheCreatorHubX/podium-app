@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { act1 } from '../content/act1'
+import { findLesson } from '../content'
 import type { Exercise } from '../content/types'
 import { useStore } from '../lib/store'
-import { BreatheEx, ChoiceEx, LearnEx, MatchEx, OrderEx, SpeakLineEx, SpeakOpenEx, WriteEx, type ExResult } from '../components/Exercises'
+import { BreatheEx, SpeakPaceEx, ChoiceEx, LearnEx, MatchEx, OrderEx, SpeakLineEx, SpeakOpenEx, WriteEx, type ExResult } from '../components/Exercises'
 import { BreathIcon, CloseIcon } from '../components/Icons'
 import { Character } from '../components/Characters'
 import * as sfx from '../lib/sound'
@@ -15,7 +15,7 @@ export default function LessonPage() {
   const { id } = useParams()
   const nav = useNavigate()
   const { state, spendBreath, refundBreath, finishLesson } = useStore()
-  const lesson = useMemo(() => act1.scenes.flatMap((s) => s.lessons).find((l) => l.id === id), [id])
+  const lesson = useMemo(() => findLesson(id ?? '')?.lesson, [id])
 
   const [queue, setQueue] = useState<number[]>(() => lesson?.exercises.map((_, i) => i) ?? [])
   const [pos, setPos] = useState(0)
@@ -101,6 +101,7 @@ export default function LessonPage() {
         {ex.type === 'speak-open' && <SpeakOpenEx ex={ex} onResult={onResult} locked={!!result} />}
         {ex.type === 'write' && <WriteEx ex={ex} onResult={onResult} locked={!!result} setCheck={setCheck} />}
         {ex.type === 'breathe' && <BreatheEx ex={ex} onResult={onResult} locked={!!result} />}
+        {ex.type === 'speak-pace' && <SpeakPaceEx ex={ex} onResult={onResult} locked={!!result} />}
       </div>
 
       {footerNeeded && (

@@ -4,6 +4,7 @@ import TopBar from '../components/TopBar'
 import { Character } from '../components/Characters'
 import { MicIcon, StopIcon } from '../components/Icons'
 import { MIRROR_PROMPTS } from '../content/act1'
+import { ACTS } from '../content'
 import { useRecorder, transcriptionSupported, fmtTime, type Take } from '../lib/recorder'
 import { audioMetrics, clarityScore, deliveryScore, paceLabel, textMetrics, tokenize, type AudioMetrics, type TextMetrics } from '../lib/analyze'
 import { useStore } from '../lib/store'
@@ -12,13 +13,14 @@ import * as sfx from '../lib/sound'
 
 const STRUCTURE = ['My point came in the first sentence', 'I gave a clear reason', 'I used an example or story', 'I ended on a strong line, not “that’s all”']
 const PRESENCE = ['I looked at the lens most of the time', 'My hands were still or purposeful', 'My face matched my words', 'I sat or stood tall']
-const REHEARSAL = { prompt: 'Rehearsal: introduce yourself and the one thing you want to be known for. Use PREP and the Rule of Three.', seconds: 90 }
 
 type Phase = 'setup' | 'think' | 'record' | 'review'
 
 export default function Mirror() {
   const [params] = useSearchParams()
-  const rehearsal = params.get('rehearsal') === 'act1'
+  const rehearsalAct = ACTS.find((a) => a.id === params.get('rehearsal') && a.rehearsal)
+  const rehearsal = !!rehearsalAct
+  const REHEARSAL = rehearsalAct?.rehearsal ?? { prompt: '', seconds: 60 }
   const nav = useNavigate()
   const { state, addTake } = useStore()
 
@@ -50,7 +52,7 @@ export default function Mirror() {
   }
 
   if (phase === 'review' && rec.take) {
-    return <Review take={rec.take} prompt={prompt} onRetake={() => { rec.reset(); setPhase('setup') }} onSave={(cc, rec2) => { const r = addTake(rec2); nav('/curtain-call', { state: { ...cc, ...r } }) }} />
+    return <Review take={rec.take} prompt={prompt} onRetake={() => { rec.reset(); setPhase('setup') }} onSave={(cc, rec2) => { const r = addTake(rehearsalAct ? { ...rec2, rehearsal: rehearsalAct.id } : rec2); nav('/curtain-call', { state: { ...cc, ...r } }) }} />
   }
 
   return (
@@ -60,7 +62,7 @@ export default function Mirror() {
         {phase === 'setup' && (
           <>
             <div>
-              <div className="eyebrow">{rehearsal ? 'Act 1 Rehearsal' : 'The Mirror'}</div>
+              <div className="eyebrow">{rehearsalAct ? `Act ${rehearsalAct.number} Rehearsal` : 'The Mirror'}</div>
               <h1 className="display" style={{ fontSize: 32, marginTop: 4 }}>Record. Then really look.</h1>
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>

@@ -6,6 +6,7 @@ export const act1: Act = {
   number: 1,
   title: 'Foundations',
   source: 'The Podium Effect, Module 1',
+  rehearsal: { prompt: 'Rehearsal: introduce yourself and the one thing you want to be known for. Use PREP and the Rule of Three.', seconds: 90 },
   scenes: [
     {
       id: 'a1s1',
