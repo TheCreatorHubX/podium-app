@@ -2,7 +2,7 @@
 
 A gamified articulation trainer for **The Podium School of Articulation**: bite-sized lessons, streaks, XP and daily goals, with speaking at the core.
 
-This draft has Act 1 (Foundations, Module 1) and Act 2 (The Voice, Module 3) from *The Podium Effect*.
+This draft has Act 1 (Foundations, Module 1), Act 2 (The Voice, Module 3) and Act 3 (Shaping a Speech, Module 2) from *The Podium Effect*.
 
 ## What's in the draft
 
@@ -19,7 +19,7 @@ Progress is saved in the browser (localStorage). Recordings never leave the devi
 
 ## Not in this draft yet
 
-Accounts and sync, Halls (leagues), friends, the Box Office shop, Acts 3 to 8, AI grading of structure and body language (needs a backend), push notifications.
+Accounts and sync, Halls (leagues), friends, the Box Office shop, Acts 4 to 8, AI grading of structure and body language (needs a backend), push notifications.
 
 ## Run it
 
