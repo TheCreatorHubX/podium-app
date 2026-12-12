@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { isAdmin } from '../lib/admin'
 import { findLesson } from '../content'
 import type { Exercise } from '../content/types'
 import { useStore } from '../lib/store'
@@ -15,6 +16,8 @@ export default function LessonPage() {
   const { id } = useParams()
   const nav = useNavigate()
   const { state, spendBreath, refundBreath, finishLesson } = useStore()
+  const [params] = useSearchParams()
+  const preview = params.get('preview') === '1' && isAdmin()
   const lesson = useMemo(() => findLesson(id ?? '')?.lesson, [id])
 
   const [queue, setQueue] = useState<number[]>(() => lesson?.exercises.map((_, i) => i) ?? [])
@@ -36,7 +39,7 @@ export default function LessonPage() {
 
   const onResult = useCallback((r: ExResult) => {
     if (!ex) return
-    if (r.correct !== null && COSTS_BREATH.includes(ex.type)) {
+    if (!preview && r.correct !== null && COSTS_BREATH.includes(ex.type)) {
       if (!spendBreath()) { setNoBreath(true); sfx.deflate(); return }
     }
     const st = stats.current
@@ -46,20 +49,21 @@ export default function LessonPage() {
     if (r.correct !== null && firstTime) { st.graded++; if (r.correct) st.firstTryCorrect++ }
     if (r.correct === true) {
       st.run++
-      if (st.run % 5 === 0) { refundBreath(1); setTimeout(() => { sfx.combo(); sfx.breathIn() }, 500); setToast('5 in a row! +1 Breath') ; setTimeout(() => setToast(null), 1800) }
+      if (!preview && st.run % 5 === 0) { refundBreath(1); setTimeout(() => { sfx.combo(); sfx.breathIn() }, 500); setToast('5 in a row! +1 Breath') ; setTimeout(() => setToast(null), 1800) }
     } else if (r.correct === false) {
       st.run = 0
-      setQueue((q) => [...q, exIndex]) // try it again at the end
+      if (!preview) setQueue((q) => [...q, exIndex]) // try it again at the end
     }
     if (r.correct === false) sfx.wrong(); else if (r.title !== 'Skipped for now') sfx.correct()
     setResult(r)
-  }, [ex, exIndex, spendBreath, refundBreath])
+  }, [ex, exIndex, spendBreath, refundBreath, preview])
 
   if (!lesson || !ex) return <div className="screen"><p>Lesson not found.</p><button className="btn" onClick={() => nav('/')}>Back to the stage</button></div>
 
   const next = () => {
     setResult(null)
     if (pos + 1 >= queue.length) {
+      if (preview) { sfx.fanfare(); nav('/admin', { replace: true }); return }
       const st = stats.current
       const accuracy = st.graded ? Math.round((st.firstTryCorrect / st.graded) * 100) : 100
       const prev = state.lessons[lesson.id]
@@ -86,10 +90,13 @@ export default function LessonPage() {
   return (
     <div className="screen" style={{ paddingBottom: result || footerNeeded ? 0 : 24 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <button onClick={() => { setConfirmQuit(true); sfx.deflate() }} aria-label="Quit lesson" style={{ background: 'none', border: 'none', width: 44, height: 44 }}><CloseIcon /></button>
+        <button onClick={() => { if (preview) { nav('/admin'); return } setConfirmQuit(true); sfx.deflate() }} aria-label="Quit lesson" style={{ background: 'none', border: 'none', width: 44, height: 44 }}><CloseIcon /></button>
         <div className="progress"><div style={{ width: `${progress}%` }} /></div>
-        <div className="stat" style={{ color: 'var(--teal)' }}><BreathIcon />{state.breath}</div>
+        {preview
+          ? <button className="chip" onClick={() => { setResult(null); next() }} style={{ fontSize: 12, padding: '6px 10px' }}>Skip ›</button>
+          : <div className="stat" style={{ color: 'var(--teal)' }}><BreathIcon />{state.breath}</div>}
       </div>
+      {preview && <div className="small" style={{ alignSelf: 'center', fontWeight: 800, letterSpacing: 2, color: 'var(--amber)' }}>ADMIN PREVIEW · {pos + 1}/{queue.length} · {ex.type}</div>}
       {toast && <div className="pop" style={{ alignSelf: 'center', padding: '6px 14px', borderRadius: 12, background: 'var(--teal)', color: '#0b2b28', fontWeight: 800, fontSize: 13 }}>{toast}</div>}
 
       <div key={`${pos}-${exIndex}`} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>

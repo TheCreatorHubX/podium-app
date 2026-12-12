@@ -9,6 +9,7 @@ import CurtainCall from './pages/CurtainCall'
 import Mirror from './pages/Mirror'
 import Cues from './pages/Cues'
 import Me from './pages/Me'
+import Admin from './pages/Admin'
 import { CuesIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
 
 function TabBar() {
@@ -35,7 +36,7 @@ function Shell() {
   }, [])
   const { state } = useStore()
   const loc = useLocation()
-  if (!state.onboarded && loc.pathname !== '/welcome') return <Navigate to="/welcome" replace />
+  if (!state.onboarded && loc.pathname !== '/welcome' && loc.pathname !== '/admin') return <Navigate to="/welcome" replace />
   const showTabs = ['/', '/mirror', '/cues', '/me'].includes(loc.pathname)
   return (
     <div className="app">
@@ -47,6 +48,7 @@ function Shell() {
         <Route path="/mirror" element={<Mirror />} />
         <Route path="/cues" element={<Cues />} />
         <Route path="/me" element={<Me />} />
+        <Route path="/admin" element={<Admin />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {showTabs && <TabBar />}
