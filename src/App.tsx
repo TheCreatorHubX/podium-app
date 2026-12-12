@@ -10,6 +10,7 @@ import Mirror from './pages/Mirror'
 import Cues from './pages/Cues'
 import Me from './pages/Me'
 import Admin from './pages/Admin'
+import CloudSync from './components/CloudSync'
 import { CuesIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
 
 function TabBar() {
@@ -60,6 +61,7 @@ export default function App() {
   return (
     <StoreProvider>
       <BrowserRouter>
+        <CloudSync />
         <Shell />
       </BrowserRouter>
     </StoreProvider>

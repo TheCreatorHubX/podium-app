@@ -5,6 +5,7 @@ import type { Exercise } from '../content/types'
 import { ADMIN_CODE, isAdmin, setAdmin } from '../lib/admin'
 import { useStore } from '../lib/store'
 import { CloseIcon } from '../components/Icons'
+import AdminData from '../components/AdminData'
 
 const TYPE_LABEL: Record<Exercise['type'], string> = {
   learn: 'Learn', choice: 'Choice', match: 'Match', order: 'Order', 'speak-line': 'Say a line', 'speak-open': 'Speak',
@@ -18,6 +19,7 @@ export default function Admin() {
   const [code, setCode] = useState('')
   const [err, setErr] = useState(false)
   const [open, setOpen] = useState<string | null>(ACTS[0].id)
+  const [tab, setTab] = useState<'course' | 'analytics' | 'users'>('course')
 
   if (!ok) {
     return (
@@ -49,6 +51,11 @@ export default function Admin() {
         </div>
         <button onClick={() => nav('/')} aria-label="Close admin" style={{ background: 'none', border: 'none', width: 44, height: 44 }}><CloseIcon /></button>
       </div>
+      <div className="tabs" role="tablist">
+        {(['course', 'analytics', 'users'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'course' ? 'Course' : t === 'analytics' ? 'Analytics' : 'Users'}</button>)}
+      </div>
+      {tab !== 'course' && <AdminData tab={tab} />}
+      {tab === 'course' && <>
       <p className="muted small" style={{ margin: 0 }}>
         {ACTS.length} Acts · {totals.scenes} Scenes · {totals.lessons} lessons · {totals.ex} exercises. Previews don’t spend Breath or save progress,
         and you can skip any exercise. While admin mode is on, every node on the Stage is also open.
@@ -94,13 +101,7 @@ export default function Admin() {
         </div>
       ))}
 
-      <div className="card">
-        <div className="eyebrow">Users and analytics</div>
-        <p className="small" style={{ margin: '6px 0 0', lineHeight: 1.5 }}>
-          Progress is stored on each student’s own device for now, so there is no shared user data to show yet. User monitoring,
-          analytics and metrics will appear here once the backend is connected.
-        </p>
-      </div>
+      </>}
 
       <button className="link-btn" onClick={() => { setAdmin(false); nav('/') }}>Turn off admin mode on this device</button>
     </div>

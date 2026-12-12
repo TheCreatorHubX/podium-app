@@ -3,6 +3,7 @@ import { Character, CHARACTER_NAMES, type CharacterId } from '../components/Char
 import { addDays, dayKey, useStore } from '../lib/store'
 import { fmtTime } from '../lib/recorder'
 import { useState } from 'react'
+import Account from '../components/Account'
 import { setSoundOn, soundOn, unlock } from '../lib/sound'
 
 export default function Me() {
@@ -66,6 +67,8 @@ export default function Me() {
             ))}
           </div>
         </div>
+
+        <Account />
 
         <label className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 600 }}>
           Sound effects and vibration

@@ -204,6 +204,8 @@ function creditDay(s: PodiumState, xp: number, lessons: number, speakSeconds: nu
   return { next, streakExtended: !alreadyToday, milestone }
 }
 
+import { track } from './cloud'
+
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<PodiumState>(() => reconcile(load()))
 
@@ -223,7 +225,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     state,
     update,
     spendBreath: () => {
-      if (state.breath <= 0) return false
+      if (state.breath <= 0) { track('out_of_breath'); return false }
       setState((s) => ({ ...s, breath: Math.max(0, s.breath - 1), breathUpdatedAt: s.breath >= BREATH_MAX ? Date.now() : s.breathUpdatedAt }))
       return true
     },
@@ -240,6 +242,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         },
       }
       setState(next)
+      track('lesson_complete', { lessonId: r.lessonId, accuracy: r.accuracy, seconds: r.seconds, xp: r.xp, correct: r.correct, total: r.total, speakSeconds: r.speakSeconds, repeat: !!prev })
       return { ...r, streakExtended, newStreak: next.streak, milestone }
     },
     addTake: (t) => {
@@ -253,9 +256,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       }
       next.takes = [t, ...state.takes].slice(0, 50)
       setState(next)
+      track('take_saved', { seconds: t.seconds, wpm: t.wpm, fillers: t.fillers, hedges: t.hedges, clarity: t.clarity, delivery: t.delivery, structure: t.structure, presence: t.presence, rehearsal: t.rehearsal ?? null })
       return { streakExtended, newStreak: next.streak, milestone }
     },
-    claimCues: () => setState((s) => ({ ...s, stars: s.stars + 25, cues: { ...s.cues, claimed: true } })),
+    claimCues: () => { track('cues_claimed'); return setState((s) => ({ ...s, stars: s.stars + 25, cues: { ...s.cues, claimed: true } })) },
     reset: () => { localStorage.removeItem(STORAGE_KEY); setState({ ...initial, breathUpdatedAt: Date.now(), cues: freshCues() }) },
   }), [state, update])
 

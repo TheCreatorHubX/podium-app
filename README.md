@@ -42,3 +42,10 @@ It's a static site. On Vercel or Netlify, import the repo; build command `npm ru
 - `src/pages/Mirror.tsx`: the record-and-review studio
 - `src/lib/analyze.ts`: filler, hedge, pace, pause and pitch analysis
 - `src/lib/store.tsx`: XP, streak, Breath, cues
+
+## Admin and the database
+
+- `/admin` opens Backstage (code: set `VITE_ADMIN_CODE`, default `podium-backstage`). The Course tab previews any lesson out of order, without spending Breath or saving progress.
+- Users and Analytics use Supabase. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, run `supabase/schema.sql` in the Supabase SQL Editor, turn on Authentication > Sign In / Providers > "Allow anonymous sign-ins", and turn off "Confirm email". Every visitor gets a guest account; the Me page lets them attach an email.
+- Make someone an admin (SQL Editor): `update public.profiles set is_admin = true where id = (select id from auth.users where email = 'you@example.com');`
+- Without those keys the app still runs fully on the device.

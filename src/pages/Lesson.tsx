@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { isAdmin } from '../lib/admin'
+import { track } from '../lib/cloud'
 import { findLesson } from '../content'
 import type { Exercise } from '../content/types'
 import { useStore } from '../lib/store'
@@ -35,7 +36,7 @@ export default function LessonPage() {
   const ex = lesson?.exercises[exIndex]
 
   useEffect(() => { setCheckFn(null) }, [pos])
-  useEffect(() => { sfx.micTap() }, [])
+  useEffect(() => { sfx.micTap(); if (!preview && lesson) track('lesson_start', { lessonId: lesson.id }) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const onResult = useCallback((r: ExResult) => {
     if (!ex) return
@@ -46,6 +47,7 @@ export default function LessonPage() {
     const firstTime = !st.seen.has(exIndex)
     st.seen.add(exIndex)
     if (r.speakSeconds) { st.speakSeconds += r.speakSeconds; st.speaking++ }
+    if (!preview) track('exercise_result', { lessonId: lesson?.id, index: exIndex, type: ex.type, correct: r.correct, firstTry: firstTime })
     if (r.correct !== null && firstTime) { st.graded++; if (r.correct) st.firstTryCorrect++ }
     if (r.correct === true) {
       st.run++
@@ -56,7 +58,7 @@ export default function LessonPage() {
     }
     if (r.correct === false) sfx.wrong(); else if (r.title !== 'Skipped for now') sfx.correct()
     setResult(r)
-  }, [ex, exIndex, spendBreath, refundBreath, preview])
+  }, [ex, exIndex, spendBreath, refundBreath, preview, lesson])
 
   if (!lesson || !ex) return <div className="screen"><p>Lesson not found.</p><button className="btn" onClick={() => nav('/')}>Back to the stage</button></div>
 
@@ -154,7 +156,7 @@ export default function LessonPage() {
               <h2 className="display" style={{ fontSize: 24 }}>Leave the stage now? You’ll lose this lesson’s progress.</h2>
             </div>
             <button className="btn" onClick={() => setConfirmQuit(false)}>Keep going</button>
-            <button className="btn ghost" onClick={() => nav('/')}>Leave</button>
+            <button className="btn ghost" onClick={() => { track('lesson_quit', { lessonId: lesson.id, at: pos, of: queue.length }); nav('/') }}>Leave</button>
           </div>
         </div>
       )}
