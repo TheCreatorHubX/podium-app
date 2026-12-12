@@ -1,0 +1,44 @@
+# Podium
+
+A gamified articulation trainer for **The Podium School of Articulation**: bite-sized lessons, streaks, XP and daily goals, with speaking at the core.
+
+This is the **first web app draft** (Act 1: Foundations, from *The Podium Effect*).
+
+## What's in the draft
+
+- **Onboarding**: name, goal, daily goal, streak target, then straight into lesson 1
+- **The Stage Path**: Act 1's six Scenes as pillar nodes, plus a recorded Rehearsal
+- **Lesson player** with eight exercise types: learn cards, multiple choice, match pairs, put in order, say-this-line (speech recognition), open speaking with think time and a self-check, writing (cut the clutter, kill the hedge, free text), and guided box breathing
+- **The Mirror**: record a 1 to 2 minute take on camera or audio only, then review it three ways (Vinh Giang's method): **Read it** (live transcript with fillers and hedges highlighted), **Hear it** (audio only with a volume waveform), **See it** (muted video with a presence checklist). Pace, fillers, hedges, pauses and pitch range are measured in the browser; Clarity and Delivery are scored automatically, Structure and Presence by self-check
+- **Curtain Call** sequence after every lesson or take: applause, star confetti, XP, accuracy and time, then the **Spotlight streak** screen, then **Daily Cues** and the prop box
+- **Habit system**: streak with milestones, Understudies (streak freezes) applied automatically, Golden Spotlight for a freeze-free week, Breath (energy: tap exercises cost 1, five in a row gives one back, refills every 20 minutes; speaking is always free), Stars, personal bests, weekly XP chart
+- **Dark stage theme** by default with a cream light mode, brand colours (#6C0000, #FBB000), Oswald standing in for Gondens, Montserrat for body text
+- The original cast: Ọ́ratọ̀, Echo, Mrs Adaeze, The Compère, Kemi, Mr. Lawrence Esq., Zara, Uncle Heckle
+
+Progress is saved in the browser (localStorage). Recordings never leave the device.
+
+## Not in this draft yet
+
+Accounts and sync, Halls (leagues), friends, the Box Office shop, Acts 2 to 8, AI grading of structure and body language (needs a backend), push notifications.
+
+## Run it
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static site in dist/
+```
+
+Speech-to-text uses the browser's Web Speech API, so the Read-it transcript works in **Chrome, Edge and Safari**. Microphone and camera need HTTPS (or localhost).
+
+## Deploy
+
+It's a static site. On Vercel or Netlify, import the repo; build command `npm run build`, output `dist`. SPA rewrites are already configured (`vercel.json`, `public/_redirects`).
+
+## Where things live
+
+- `src/content/act1.ts`: lesson content (edit lessons here)
+- `src/components/Exercises.tsx`: exercise types
+- `src/pages/Mirror.tsx`: the record-and-review studio
+- `src/lib/analyze.ts`: filler, hedge, pace, pause and pitch analysis
+- `src/lib/store.tsx`: XP, streak, Breath, cues

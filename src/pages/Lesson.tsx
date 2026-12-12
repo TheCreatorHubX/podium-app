@@ -1,0 +1,150 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import { act1 } from '../content/act1'
+import type { Exercise } from '../content/types'
+import { useStore } from '../lib/store'
+import { BreatheEx, ChoiceEx, LearnEx, MatchEx, OrderEx, SpeakLineEx, SpeakOpenEx, WriteEx, type ExResult } from '../components/Exercises'
+import { BreathIcon, CloseIcon } from '../components/Icons'
+import { Character } from '../components/Characters'
+
+const COSTS_BREATH: Exercise['type'][] = ['choice', 'match', 'order', 'write']
+const PRAISE = ['Nicely done!', 'Brilliant!', 'That landed!', 'Spot on!', 'The room is with you!']
+
+export default function LessonPage() {
+  const { id } = useParams()
+  const nav = useNavigate()
+  const { state, spendBreath, refundBreath, finishLesson } = useStore()
+  const lesson = useMemo(() => act1.scenes.flatMap((s) => s.lessons).find((l) => l.id === id), [id])
+
+  const [queue, setQueue] = useState<number[]>(() => lesson?.exercises.map((_, i) => i) ?? [])
+  const [pos, setPos] = useState(0)
+  const [result, setResult] = useState<ExResult | null>(null)
+  const [check, setCheckFn] = useState<(() => void) | null>(null)
+  const [noBreath, setNoBreath] = useState(false)
+  const [confirmQuit, setConfirmQuit] = useState(false)
+  const [toast, setToast] = useState<string | null>(null)
+  const stats = useRef({ graded: 0, firstTryCorrect: 0, speakSeconds: 0, speaking: 0, run: 0, seen: new Set<number>(), started: Date.now() })
+
+  const setCheck = useCallback((fn: (() => void) | null) => setCheckFn(() => fn), [])
+
+  const exIndex = queue[pos]
+  const ex = lesson?.exercises[exIndex]
+
+  useEffect(() => { setCheckFn(null) }, [pos])
+
+  const onResult = useCallback((r: ExResult) => {
+    if (!ex) return
+    if (r.correct !== null && COSTS_BREATH.includes(ex.type)) {
+      if (!spendBreath()) { setNoBreath(true); return }
+    }
+    const st = stats.current
+    const firstTime = !st.seen.has(exIndex)
+    st.seen.add(exIndex)
+    if (r.speakSeconds) { st.speakSeconds += r.speakSeconds; st.speaking++ }
+    if (r.correct !== null && firstTime) { st.graded++; if (r.correct) st.firstTryCorrect++ }
+    if (r.correct === true) {
+      st.run++
+      if (st.run % 5 === 0) { refundBreath(1); setToast('5 in a row! +1 Breath') ; setTimeout(() => setToast(null), 1800) }
+    } else if (r.correct === false) {
+      st.run = 0
+      setQueue((q) => [...q, exIndex]) // try it again at the end
+    }
+    setResult(r)
+  }, [ex, exIndex, spendBreath, refundBreath])
+
+  if (!lesson || !ex) return <div className="screen"><p>Lesson not found.</p><button className="btn" onClick={() => nav('/')}>Back to the stage</button></div>
+
+  const next = () => {
+    setResult(null)
+    if (pos + 1 >= queue.length) {
+      const st = stats.current
+      const accuracy = st.graded ? Math.round((st.firstTryCorrect / st.graded) * 100) : 100
+      const prev = state.lessons[lesson.id]
+      const r = finishLesson({
+        lessonId: lesson.id,
+        xp: 10 + (accuracy === 100 ? 5 : 0) + st.speaking * 2,
+        accuracy,
+        seconds: Math.round((Date.now() - st.started) / 1000),
+        correct: st.firstTryCorrect,
+        total: st.graded,
+        speakSeconds: st.speakSeconds,
+        gold: !!prev && accuracy === 100,
+      })
+      nav('/curtain-call', { replace: true, state: { ...r, title: lesson.title } })
+      return
+    }
+    setPos(pos + 1)
+  }
+
+  const progress = (pos / queue.length) * 100
+  const footerNeeded = !result && (ex.type === 'learn' || ex.type === 'choice' || ex.type === 'order' || ex.type === 'write')
+
+  return (
+    <div className="screen" style={{ paddingBottom: result || footerNeeded ? 0 : 24 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <button onClick={() => setConfirmQuit(true)} aria-label="Quit lesson" style={{ background: 'none', border: 'none', width: 44, height: 44 }}><CloseIcon /></button>
+        <div className="progress"><div style={{ width: `${progress}%` }} /></div>
+        <div className="stat" style={{ color: 'var(--teal)' }}><BreathIcon />{state.breath}</div>
+      </div>
+      {toast && <div className="pop" style={{ alignSelf: 'center', padding: '6px 14px', borderRadius: 12, background: 'var(--teal)', color: '#0b2b28', fontWeight: 800, fontSize: 13 }}>{toast}</div>}
+
+      <div key={`${pos}-${exIndex}`} style={{ flex: 1, display: 'flex', flexDirection: 'column' }}>
+        {ex.type === 'learn' && <LearnEx ex={ex} onResult={onResult} locked={!!result} />}
+        {ex.type === 'choice' && <ChoiceEx ex={ex} onResult={onResult} locked={!!result} setCheck={setCheck} />}
+        {ex.type === 'match' && <MatchEx ex={ex} onResult={onResult} locked={!!result} />}
+        {ex.type === 'order' && <OrderEx ex={ex} onResult={onResult} locked={!!result} setCheck={setCheck} />}
+        {ex.type === 'speak-line' && <SpeakLineEx ex={ex} onResult={onResult} locked={!!result} />}
+        {ex.type === 'speak-open' && <SpeakOpenEx ex={ex} onResult={onResult} locked={!!result} />}
+        {ex.type === 'write' && <WriteEx ex={ex} onResult={onResult} locked={!!result} setCheck={setCheck} />}
+        {ex.type === 'breathe' && <BreatheEx ex={ex} onResult={onResult} locked={!!result} />}
+      </div>
+
+      {footerNeeded && (
+        <div className="feedback" style={{ background: 'transparent', borderTop: '1px solid var(--line)' }}>
+          {ex.type === 'learn'
+            ? <button className="btn" onClick={next}>Continue</button>
+            : <button className="btn" disabled={!check} onClick={() => check?.()}>Check</button>}
+        </div>
+      )}
+
+      {result && (
+        <div className={`feedback ${result.correct === false ? 'bad' : 'good'}`}>
+          <div className="display" style={{ fontSize: 24, color: result.correct === false ? '#ff8a8c' : 'var(--teal)' }}>
+            {result.title ?? (result.correct === false ? 'Not quite' : PRAISE[pos % PRAISE.length])}
+          </div>
+          {result.detail && <p style={{ margin: 0, fontSize: 14, lineHeight: 1.5, whiteSpace: 'pre-line', color: 'var(--text-2)' }}>{result.detail}</p>}
+          {result.correct === false && <p className="small muted" style={{ margin: 0 }}>You’ll see this one again before the curtain falls.</p>}
+          <button className={`btn ${result.correct === false ? 'red' : 'teal'}`} onClick={next}>Continue</button>
+        </div>
+      )}
+
+      {noBreath && (
+        <div className="modal-bg">
+          <div className="modal">
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Character id="echo" size={84} />
+              <div>
+                <h2 className="display" style={{ fontSize: 26 }}>Out of Breath</h2>
+                <p className="muted small" style={{ margin: '4px 0 0' }}>Breath refills by one every 20 minutes. Speaking never costs Breath, so the Mirror is always open.</p>
+              </div>
+            </div>
+            <button className="btn" onClick={() => nav('/mirror')}>Practise in the Mirror</button>
+            <button className="btn ghost" onClick={() => nav('/')}>Back to the stage</button>
+          </div>
+        </div>
+      )}
+      {confirmQuit && (
+        <div className="modal-bg">
+          <div className="modal">
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Character id="orato" mood="sad" size={84} />
+              <h2 className="display" style={{ fontSize: 24 }}>Leave the stage now? You’ll lose this lesson’s progress.</h2>
+            </div>
+            <button className="btn" onClick={() => setConfirmQuit(false)}>Keep going</button>
+            <button className="btn ghost" onClick={() => nav('/')}>Leave</button>
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}

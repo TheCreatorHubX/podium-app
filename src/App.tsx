@@ -1,0 +1,53 @@
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { StoreProvider, useStore } from './lib/store'
+import Onboarding from './pages/Onboarding'
+import Home from './pages/Home'
+import LessonPage from './pages/Lesson'
+import CurtainCall from './pages/CurtainCall'
+import Mirror from './pages/Mirror'
+import Cues from './pages/Cues'
+import Me from './pages/Me'
+import { CuesIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
+
+function TabBar() {
+  return (
+    <nav className="tabbar" aria-label="Main">
+      <NavLink to="/" end><StageIcon />Stage</NavLink>
+      <NavLink to="/mirror"><MirrorIcon />Mirror</NavLink>
+      <NavLink to="/cues"><CuesIcon />Cues</NavLink>
+      <NavLink to="/me"><MeIcon />Me</NavLink>
+    </nav>
+  )
+}
+
+function Shell() {
+  const { state } = useStore()
+  const loc = useLocation()
+  if (!state.onboarded && loc.pathname !== '/welcome') return <Navigate to="/welcome" replace />
+  const showTabs = ['/', '/mirror', '/cues', '/me'].includes(loc.pathname)
+  return (
+    <div className="app">
+      <Routes>
+        <Route path="/welcome" element={<Onboarding />} />
+        <Route path="/" element={<Home />} />
+        <Route path="/lesson/:id" element={<LessonPage />} />
+        <Route path="/curtain-call" element={<CurtainCall />} />
+        <Route path="/mirror" element={<Mirror />} />
+        <Route path="/cues" element={<Cues />} />
+        <Route path="/me" element={<Me />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      {showTabs && <TabBar />}
+    </div>
+  )
+}
+
+export default function App() {
+  return (
+    <StoreProvider>
+      <BrowserRouter>
+        <Shell />
+      </BrowserRouter>
+    </StoreProvider>
+  )
+}
