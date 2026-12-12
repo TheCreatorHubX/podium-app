@@ -61,7 +61,7 @@ revoke insert, update on public.profiles from anon, authenticated;
 grant select on public.profiles to authenticated;
 grant insert (id, name, goal, email, xp, stars, streak, lessons_done, takes_count, speak_seconds, current_lesson, state, last_seen_at, updated_at)
   on public.profiles to authenticated;
-grant update (name, goal, email, xp, stars, streak, lessons_done, takes_count, speak_seconds, current_lesson, state, last_seen_at, updated_at)
+grant update (id, name, goal, email, xp, stars, streak, lessons_done, takes_count, speak_seconds, current_lesson, state, last_seen_at, updated_at)
   on public.profiles to authenticated;
 grant select, insert on public.events to authenticated;
 
