@@ -43,7 +43,12 @@ export interface ChessState {
   spotterBest: number
   spotterRuns: number
   daily: Record<string, boolean>
+  games: { played: number; won: number; drawn: number; lost: number }
+  /** Where they said they are when they joined the chess wing. */
+  level: 'new' | 'casual' | 'rated' | null
 }
+
+export type Wing = 'stage' | 'chess' | 'reading'
 
 export interface PodiumState {
   onboarded: boolean
@@ -67,7 +72,7 @@ export interface PodiumState {
   cues: CueProgress
   personalBests: { fewestFillersPerMin: number | null; longestTakeSecs: number }
   chess: ChessState
-  focus: 'stage' | 'chess'
+  focus: Wing
 }
 
 export function dayKey(d = new Date()): string {
@@ -109,7 +114,7 @@ const initial: PodiumState = {
   takes: [],
   cues: freshCues(),
   personalBests: { fewestFillersPerMin: null, longestTakeSecs: 0 },
-  chess: { introSeen: false, startRating: null, goal: 1000, ratings: [], spotterBest: 0, spotterRuns: 0, daily: {} },
+  chess: { introSeen: false, startRating: null, goal: 0, ratings: [], spotterBest: 0, spotterRuns: 0, daily: {}, games: { played: 0, won: 0, drawn: 0, lost: 0 }, level: null },
   focus: 'stage',
 }
 

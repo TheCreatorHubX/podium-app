@@ -7,6 +7,7 @@ import Board from '../chess/Board'
 import { CHESS_FAMILIES } from '../chess/course'
 import { dailyPuzzle } from '../chess/daily'
 import { fenOf } from '../chess/engine'
+import { savedGame } from './ChessPlay'
 import { dayKey, useStore } from '../lib/store'
 import { isAdmin } from '../lib/admin'
 import * as sfx from '../lib/sound'
@@ -27,8 +28,8 @@ function Sparkline({ points, goal }: { points: number[]; goal: number }) {
   )
 }
 
-function RatingModal({ initial, title, onSave, onClose }: { initial: number; title: string; onSave: (n: number) => void; onClose: () => void }) {
-  const [v, setV] = useState(String(initial))
+function RatingModal({ initial, title, onSave, onClose }: { initial: number | null; title: string; onSave: (n: number) => void; onClose: () => void }) {
+  const [v, setV] = useState(initial ? String(initial) : '')
   const n = Number(v)
   const ok = Number.isFinite(n) && n >= 100 && n <= 3000
   return (
@@ -42,7 +43,7 @@ function RatingModal({ initial, title, onSave, onClose }: { initial: number; tit
           </div>
         </div>
         <input inputMode="numeric" pattern="[0-9]*" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))}
-          style={{ height: 60, borderRadius: 16, border: '2px solid var(--line)', background: 'var(--stage-3)', color: 'var(--cream)', fontSize: 30, fontWeight: 800, textAlign: 'center', fontFamily: 'var(--display)' }} aria-label="Rating" autoFocus />
+          style={{ height: 60, borderRadius: 16, border: '2px solid var(--line)', background: 'var(--stage-3)', color: 'var(--cream)', fontSize: 30, fontWeight: 800, textAlign: 'center', fontFamily: 'var(--display)' }} aria-label="Rating" placeholder="e.g. 800" autoFocus />
         <button className="btn" disabled={!ok} onClick={() => onSave(n)}>Save</button>
       </div>
     </div>
@@ -67,8 +68,11 @@ export default function ChessHome() {
 
   const latest = c.ratings.length ? c.ratings[c.ratings.length - 1].rating : c.startRating
   const start = c.startRating ?? latest ?? 0
-  const pct = latest && c.goal > start ? Math.max(0, Math.min(100, ((latest - start) / (c.goal - start)) * 100)) : 0
+  /** The next milestone: their own goal if still ahead, otherwise the next round hundred. */
+  const goal = latest ? (c.goal > latest ? c.goal : Math.ceil((latest + 50) / 100) * 100) : 0
+  const pct = latest && goal > start ? Math.max(0, Math.min(100, ((latest - start) / (goal - start)) * 100)) : 0
   const daily = dailyPuzzle(today)
+  const game = useMemo(() => savedGame(), [])
   const solvedToday = !!c.daily[today]
 
   const saveRating = (n: number) => {
@@ -100,22 +104,39 @@ export default function ChessHome() {
           </div>
         </div>
 
-        <div className="card" style={{ borderColor: 'rgba(251,176,0,.35)', display: 'flex', flexDirection: 'column', gap: 10 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div>
-              <div className="eyebrow">Road to {c.goal}</div>
-              {latest
-                ? <div className="display" style={{ fontSize: 40, lineHeight: 1 }}>{latest}<span className="muted" style={{ fontSize: 16, marginLeft: 8 }}>{latest - start >= 0 ? '+' : ''}{latest - start} since day one</span></div>
-                : <div className="display" style={{ fontSize: 22 }}>Set your starting rating</div>}
+        <button className="card play-card" onClick={() => nav('/chess/play')}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="eyebrow">{game ? 'Game in progress' : 'Play a game'}</div>
+            <div className="display" style={{ fontSize: 24, lineHeight: 1.1 }}>{game ? 'Pick up where you left off' : 'Play against Ayọ̀'}</div>
+            <div className="small muted" style={{ marginTop: 4 }}>{c.games.played ? `${c.games.won} won · ${c.games.drawn} drawn · ${c.games.lost} lost` : 'On your own, or with training wheels that show you the best moves.'}</div>
+          </div>
+          <Board fen={game?.fen ?? 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'} mini style={{ width: 92, flex: 'none' }} />
+        </button>
+
+        {latest ? (
+          <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <div className="eyebrow">Road to {goal}</div>
+                <div className="display" style={{ fontSize: 40, lineHeight: 1 }}>{latest}<span className="muted" style={{ fontSize: 16, marginLeft: 8 }}>{latest - start >= 0 ? '+' : ''}{latest - start} since day one</span></div>
+              </div>
+              <Sparkline points={c.ratings.map((r) => r.rating)} goal={goal} />
             </div>
-            <Sparkline points={c.ratings.map((r) => r.rating)} goal={c.goal} />
+            <div className="ladder"><div style={{ width: `${pct}%` }} /></div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <span className="small muted">{goal - latest} points to go</span>
+              <button className="chip" style={{ flex: 'none', fontSize: 13, padding: '8px 12px' }} onClick={() => setModal('log')}>{c.ratings.some((r) => r.day === today) ? 'Update today' : 'Log rating'}</button>
+            </div>
           </div>
-          {latest ? <div className="ladder"><div style={{ width: `${pct}%` }} /></div> : null}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-            <span className="small muted">{latest ? (latest >= c.goal ? 'Goal reached. Set the next one on the Me tab soon.' : `${c.goal - latest} points to go`) : 'You told us about 930. Let’s get you past 1000.'}</span>
-            <button className="chip" style={{ flex: 'none', fontSize: 13, padding: '8px 12px' }} onClick={() => setModal('log')}>{c.ratings.some((r) => r.day === today) ? 'Update today' : 'Log rating'}</button>
+        ) : (
+          <div className="card" style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <div style={{ flex: 1 }}>
+              <div className="eyebrow">Your rating</div>
+              <div className="small muted" style={{ marginTop: 4 }}>Play online somewhere with a rating? Log it here and watch it climb. No rating yet is fine too.</div>
+            </div>
+            <button className="chip" style={{ flex: 'none', fontSize: 13, padding: '8px 12px' }} onClick={() => setModal('log')}>Add rating</button>
           </div>
-        </div>
+        )}
 
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
           <button className="card" onClick={() => nav('/chess/daily')} style={{ textAlign: 'left', color: 'var(--cream)', display: 'flex', flexDirection: 'column', gap: 8, borderColor: solvedToday ? 'var(--teal)' : 'var(--line)' }}>
@@ -189,13 +210,13 @@ export default function ChessHome() {
               </div>
             </div>
             <p style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.55 }}>This wing teaches the 28 pawn structures grandmasters play, from the book Chess Structures. No notation needed: you learn on the board, by tapping and moving pieces.</p>
-            <p style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.55 }}>Your streak, XP and Breath are shared with the speaking wing. First, what is your rating right now?</p>
+            <p style={{ margin: 0, color: 'var(--text-2)', lineHeight: 1.55 }}>Have an online rating? Add it and we’ll track your climb. If not, just start. Everyone starts somewhere.</p>
             <RatingInline onSave={saveRating} />
-            <button className="btn ghost" onClick={() => { update((s) => ({ ...s, chess: { ...s.chess, introSeen: true } })); setModal(null) }}>Skip for now</button>
+            <button className="btn ghost" onClick={() => { update((s) => ({ ...s, chess: { ...s.chess, introSeen: true } })); setModal(null) }}>I don’t have one, let’s go</button>
           </div>
         </div>
       )}
-      {modal === 'log' && <RatingModal initial={latest ?? 930} title="Today’s rating" onSave={saveRating} onClose={() => setModal(null)} />}
+      {modal === 'log' && <RatingModal initial={latest ?? null} title="Today’s rating" onSave={saveRating} onClose={() => setModal(null)} />}
       {modal === 'jump' && jump && (
         <div className="modal-bg" onClick={() => setModal(null)}>
           <div className="modal" onClick={(e) => e.stopPropagation()}>
@@ -214,11 +235,11 @@ export default function ChessHome() {
 }
 
 function RatingInline({ onSave }: { onSave: (n: number) => void }) {
-  const [v, setV] = useState('930')
+  const [v, setV] = useState('')
   const n = Number(v)
   return (
     <div style={{ display: 'flex', gap: 10 }}>
-      <input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} aria-label="Your rating"
+      <input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} aria-label="Your rating" placeholder="Optional"
         style={{ flex: 1, height: 56, borderRadius: 16, border: '2px solid var(--line)', background: 'var(--stage-3)', color: 'var(--cream)', fontSize: 26, fontWeight: 800, textAlign: 'center', fontFamily: 'var(--display)' }} />
       <button className="btn" style={{ width: 'auto' }} disabled={!(n >= 100 && n <= 3000)} onClick={() => onSave(n)}>Start</button>
     </div>

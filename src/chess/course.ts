@@ -375,7 +375,7 @@ export const CHESS_FAMILIES: Act[] = [
        {
         "type": "c-learn",
         "title": "An honest word",
-        "body": "Structures win games between equal players. But at your level most games are lost to a piece left hanging, not to the wrong plan.\n\nThis lesson is not from the book. It is the habit that will get you past 1000 fastest. Before every move, three questions:\n1. What did their last move attack?\n2. Can anything be captured, by me or by them?\n3. What does the piece I am moving stop guarding?",
+        "body": "Structures win games between equal players. But in most club games, points are lost to a piece left hanging, not to the wrong plan.\n\nThis lesson is not from the book. It is the habit that climbs ratings fastest. Before every move, three questions:\n1. What did their last move attack?\n2. Can anything be captured, by me or by them?\n3. What does the piece I am moving stop guarding?",
         "character": "ayo"
        },
        {
@@ -850,7 +850,7 @@ export const CHESS_FAMILIES: Act[] = [
        },
        {
         "type": "c-move",
-        "prompt": "White to move. Black’s king has no knight on f6 defending it. Swing the queen over.",
+        "prompt": "White to move. The knight on f6 is attacking your queen. Move her somewhere she keeps eyeing that knight, the black king’s main guard.",
         "pos": {
          "fen": "r1b1k2r/ppq2pp1/2pbpn1p/8/3PQ3/3B1N2/PPP2PPP/R1B2RK1 w kq - 3 12"
         },

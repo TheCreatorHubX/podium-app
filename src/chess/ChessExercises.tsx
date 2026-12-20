@@ -13,7 +13,7 @@ interface Props<T extends Exercise['type']> {
   setCheck?: (fn: (() => void) | null) => void
 }
 
-function Coach({ text, character = 'ayo' }: { text: string; character?: Parameters<typeof Character>[0]['id'] }) {
+export function Coach({ text, character = 'ayo' }: { text: string; character?: Parameters<typeof Character>[0]['id'] }) {
   return (
     <div className="coach">
       <Character id={character} size={72} />
@@ -190,9 +190,9 @@ export function CMoveEx({ ex, onResult, locked }: Props<'c-move'>) {
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <Coach text={ex.prompt} character={ex.character} />
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span className="chip" style={{ padding: '6px 10px', fontSize: 12, boxShadow: 'none', background: user === 'w' ? '#f3e4c8' : '#2a0c08', color: user === 'w' ? '#2a0606' : '#f3e4c8' }}>{sideLabel(start)}</span>
-        {note && <span className="small" style={{ color: misses ? '#ff8a8c' : 'var(--teal)', fontWeight: 700 }}>{note}</span>}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 40 }}>
+        <span className="chip" style={{ flex: 'none', whiteSpace: 'nowrap', padding: '6px 10px', fontSize: 12, boxShadow: 'none', background: user === 'w' ? '#f3e4c8' : '#2a0c08', color: user === 'w' ? '#2a0606' : '#f3e4c8' }}>{sideLabel(start)}</span>
+        {note && <span className="small" style={{ flex: 1, minWidth: 0, textAlign: 'right', lineHeight: 1.3, color: misses ? '#ff8a8c' : 'var(--teal)', fontWeight: 700 }}>{note}</span>}
       </div>
       <Board
         fen={fen}
