@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import TopBar from '../components/TopBar'
 import { Character, CHARACTER_NAMES, type CharacterId } from '../components/Characters'
 import { addDays, dayKey, useStore } from '../lib/store'
@@ -79,6 +80,7 @@ export default function Me() {
           <input type="checkbox" checked={state.theme === 'light'} onChange={(e) => update((s) => ({ ...s, theme: e.target.checked ? 'light' : 'dark' }))} style={{ width: 24, height: 24, accentColor: '#FBB000' }} />
         </label>
         <button className="link-btn" onClick={() => { if (confirm('Erase all progress on this device?')) reset() }}>Reset my progress</button>
+        <Link to="/admin" className="link-btn" style={{ textAlign: 'center', opacity: 0.6 }}>Backstage (admin)</Link>
       </div>
     </>
   )
