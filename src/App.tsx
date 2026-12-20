@@ -14,6 +14,8 @@ import ChessHome from './pages/ChessHome'
 import ChessDaily from './pages/ChessDaily'
 import ChessLab from './pages/ChessLab'
 import ChessPlay from './pages/ChessPlay'
+import ChessGames from './pages/ChessGames'
+import ChessReview from './pages/ChessReview'
 import ReadingHome from './pages/ReadingHome'
 import ReadingSitting from './pages/ReadingSitting'
 import ReadingReview from './pages/ReadingReview'
@@ -75,6 +77,8 @@ function Shell() {
         <Route path="/chess/daily" element={<ChessDaily />} />
         <Route path="/chess/lab" element={<ChessLab />} />
         <Route path="/chess/play" element={<ChessPlay />} />
+        <Route path="/chess/games" element={<ChessGames />} />
+        <Route path="/chess/games/:id" element={<ChessReview />} />
         <Route path="/reading" element={<ReadingHome />} />
         <Route path="/reading/sit/:id" element={<ReadingSitting />} />
         <Route path="/reading/review" element={<ReadingReview />} />
