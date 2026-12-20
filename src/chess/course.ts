@@ -74,14 +74,15 @@ export const CHESS_FAMILIES: Act[] = [
        },
        {
         "type": "c-tap",
-        "prompt": "White pushed the e-pawn two squares. Tap the square it landed on.",
+        "prompt": "White’s first move is the e-pawn, two squares forward. Tap the square it will land on.",
         "pos": {
-         "fen": "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1"
+         "fen": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+         "marks": "e2"
         },
         "answer": [
          "e4"
         ],
-        "explain": "The e-pawn now stands on e4: the e-file, fourth rank. You just read your first square name."
+        "explain": "Two squares up from e2 is e4: the e-file, fourth rank. You just read your first square name."
        },
        {
         "type": "c-learn",

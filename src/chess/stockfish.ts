@@ -1,9 +1,11 @@
+import { Chess } from 'chess.js'
 // Stockfish 19 (lite, single-threaded WASM) running in a Web Worker. GPLv3, see /engine/COPYING.txt.
 // One request at a time; a newer request cancels the one in flight.
 
 export interface Line { uci: string; cp: number; mate: number | null; pv: string[] }
 
 let worker: Worker | null = null
+let broken = false
 let ready: Promise<void> | null = null
 let listener: ((line: string) => void) | null = null
 let chain: Promise<unknown> = Promise.resolve()
@@ -12,6 +14,7 @@ function boot(): Promise<void> {
   if (ready) return ready
   worker = new Worker('/engine/stockfish-19-lite-single.js')
   worker.onmessage = (e) => listener?.(String(e.data))
+  worker.onerror = () => { broken = true }
   ready = new Promise((resolve) => {
     listener = (l) => { if (l === 'uciok') { worker!.postMessage('isready') } else if (l === 'readyok') { listener = null; resolve() } }
     worker!.postMessage('uci')
@@ -25,9 +28,15 @@ export function score(l: Line): number {
   return l.cp
 }
 
-export function analyse(fen: string, opts: { depth?: number; multipv?: number; skill?: number } = {}): Promise<Line[]> {
+/** Resolves to null if the engine has not answered in time, so the game never hangs. */
+function within<T>(p: Promise<T>, ms: number): Promise<T | null> {
+  return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))])
+}
+
+export function analyse(fen: string, opts: { depth?: number; multipv?: number; skill?: number; movetime?: number } = {}): Promise<Line[]> {
   const run = async () => {
-    await boot()
+    if (broken) throw new Error('engine unavailable')
+    if ((await within(boot(), 10000)) === null) { broken = true; throw new Error('engine did not start') }
     const w = worker!
     const multipv = opts.multipv ?? 1
     w.postMessage('stop')
@@ -53,7 +62,7 @@ export function analyse(fen: string, opts: { depth?: number; multipv?: number; s
         }
       }
       w.postMessage(`position fen ${fen}`)
-      w.postMessage(`go depth ${opts.depth ?? 12}`)
+      w.postMessage(`go depth ${opts.depth ?? 12} movetime ${opts.movetime ?? 1500}`)
     })
   }
   const p = chain.then(run, run)
@@ -72,9 +81,21 @@ export const LEVELS: Level[] = [
   { id: 4, name: 'Queen', about: 'Very strong. Good luck', depth: 16, multipv: 1, slack: 0, blunder: 0 },
 ]
 
+/** A quick move without the engine: mate if possible, else the biggest safe-looking capture, else any move. */
+function fallbackMove(fen: string): string | null {
+  const c = new Chess(fen)
+  const moves = c.moves({ verbose: true })
+  if (!moves.length) return null
+  const val: Record<string, number> = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 }
+  const mate = moves.find((m) => m.san.includes('#'))
+  const pick = mate ?? [...moves].sort((x, y) => (val[y.captured ?? 'k'] ?? 0) - (val[x.captured ?? 'k'] ?? 0) + (Math.random() - 0.5))[0]
+  return pick.from + pick.to + (pick.promotion ?? '')
+}
+
 export async function engineMove(fen: string, level: Level): Promise<string | null> {
-  const lines = await analyse(fen, { depth: level.depth, multipv: level.multipv })
-  if (!lines.length) return null
+  let lines: Line[] | null = null
+  try { lines = await within(analyse(fen, { depth: level.depth, multipv: level.multipv, movetime: level.id >= 3 ? 900 : 400 }), 4000) } catch { lines = null }
+  if (!lines || !lines.length) return fallbackMove(fen)
   if (Math.random() < level.blunder) return lines[Math.floor(Math.random() * lines.length)].uci
   const best = score(lines[0])
   const ok = lines.filter((l) => best - score(l) <= level.slack)

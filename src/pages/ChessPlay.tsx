@@ -6,12 +6,15 @@ import Confetti from '../components/Confetti'
 import Board, { type Arrow, type Highlight } from '../chess/Board'
 import { Chess, type Color } from '../chess/engine'
 import { analyse, engineMove, LEVELS, score, type Line } from '../chess/stockfish'
+import { spotStructure } from '../chess/structures'
 import { useStore } from '../lib/store'
 import { track } from '../lib/cloud'
 import * as sfx from '../lib/sound'
 
 type Mode = 'solo' | 'wheels'
-interface Saved { mode: Mode; level: number; color: Color; moves: string[]; fen: string }
+interface Saved { mode: Mode; level: number; color: Color; moves: string[]; fen: string; clock?: { w: number; b: number } }
+const START_MS = 10 * 60 * 1000
+const fmt = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
 const KEY = 'podium:game'
 
 // eslint-disable-next-line react-refresh/only-export-components
@@ -58,7 +61,7 @@ export default function ChessPlay() {
 
   const start = () => {
     const color: Color = setup.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : setup.color
-    const g: Saved = { mode: setup.mode, level: setup.level, color, moves: [], fen: new Chess().fen() }
+    const g: Saved = { mode: setup.mode, level: setup.level, color, moves: [], fen: new Chess().fen(), clock: { w: START_MS, b: START_MS } }
     save(g); setGame(g); setRound((r) => r + 1)
     track('game_started', { mode: g.mode, level: g.level, color })
   }
@@ -128,9 +131,21 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
   const [over, setOver] = useState<null | { result: 'won' | 'lost' | 'drawn'; why: string; xp: number }>(null)
   const [confirmResign, setConfirmResign] = useState(false)
   const alive = useRef(true)
+  // Ten minutes each. The clock of the side to move runs; it pauses while you are away from the game.
+  const clockRef = useRef(initial.clock ?? { w: START_MS, b: START_MS })
+  const turnStart = useRef(Date.now())
+  const [clock, setClock] = useState(clockRef.current)
+  const [now, setNow] = useState(() => Date.now())
+  const spend = () => {
+    const mover = game.current.turn() === 'w' ? 'b' : 'w' // called right after a move
+    const t = Date.now()
+    clockRef.current = { ...clockRef.current, [mover]: clockRef.current[mover] - (t - turnStart.current) }
+    turnStart.current = t
+    setClock(clockRef.current)
+  }
   useEffect(() => { alive.current = true; return () => { alive.current = false } }, [])
 
-  const persist = () => save({ ...initial, moves: game.current.history(), fen: game.current.fen() })
+  const persist = () => save({ ...initial, moves: game.current.history(), fen: game.current.fen(), clock: clockRef.current })
 
   const sound = (m: { captured?: string; san: string }) => {
     if (m.captured) sfx.pieceCapture(); else sfx.pieceMove()
@@ -169,7 +184,8 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
   const think = useCallback(async () => {
     if (!wheels) return
     const f = game.current.fen()
-    const lines = await analyse(f, { depth: 12, multipv: 3 })
+    let lines: Line[] = []
+    try { lines = await analyse(f, { depth: 12, multipv: 3, movetime: 1200 }) } catch { return }
     if (!alive.current || game.current.fen() !== f) return
     setIdeas(lines)
     if (lines[0]) setEvalCp(pov(lines[0]))
@@ -178,11 +194,12 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
   const reply = useCallback(async () => {
     setThinking(true)
     const f = game.current.fen()
-    const [uci] = await Promise.all([engineMove(f, level), new Promise((r) => setTimeout(r, 500))])
+    const [uci] = await Promise.all([engineMove(f, level), new Promise((r) => setTimeout(r, 250))])
     if (!alive.current || game.current.fen() !== f) return
     setThinking(false)
     if (!uci) return
     const m = game.current.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' })
+    spend()
     sound(m)
     setFen(game.current.fen())
     setLast([m.from, m.to])
@@ -196,6 +213,22 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
     if (game.current.turn() !== me) reply(); else think()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
+  useEffect(() => {
+    if (over) return
+    const id = setInterval(() => {
+      const t = Date.now()
+      setNow(t)
+      const side = game.current.turn()
+      const left = clockRef.current[side] - (t - turnStart.current)
+      if (left <= 0) {
+        clockRef.current = { ...clockRef.current, [side]: 0 }
+        setClock(clockRef.current)
+        finish(side === me ? 'lost' : 'won', side === me ? 'Your clock ran out' : 'Ayọ̀’s clock ran out')
+      } else if (side === me && left < 10500 && Math.floor(left / 1000) !== Math.floor((left + 250) / 1000)) sfx.clockTick()
+    }, 250)
+    return () => clearInterval(id)
+  }, [over, finish, me])
+
   const legalFor = useCallback((sq: string) => {
     if (thinking || over || game.current.turn() !== me) return []
     return game.current.moves({ square: sq as never, verbose: true }).map((m) => m.to)
@@ -207,6 +240,7 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
     const best = ideas
     let m
     try { m = c.move({ from, to, promotion: 'q' }) } catch { return }
+    spend()
     sound(m)
     setFen(c.fen())
     setLast([m.from, m.to])
@@ -216,7 +250,8 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
     if (checkEnd()) return
     if (wheels && best?.length) {
       setThinking(true)
-      const after = await analyse(c.fen(), { depth: 10, multipv: 1 })
+      let after: Line[] = []
+      try { after = await analyse(c.fen(), { depth: 10, multipv: 1, movetime: 500 }) } catch { after = [] }
       if (!alive.current) return
       const mine = after[0] ? -pov(after[0]) : pov(best[0])
       const played = `${from}${to}`
@@ -234,6 +269,7 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
     if (thinking || over) return
     if (c.history().length < 2 && c.turn() === me) return
     c.undo(); if (c.turn() !== me) c.undo()
+    turnStart.current = Date.now()
     setFen(c.fen())
     const h = c.history({ verbose: true }); const lm = h[h.length - 1]
     setLast(lm ? [lm.from, lm.to] : null)
@@ -252,6 +288,13 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
   }
   const arrows: Arrow[] = myTurn && wheels && showIdeas && ideas ? ideas.map((l, i) => ({ from: l.uci.slice(0, 2), to: l.uci.slice(2, 4), tone: IDEA_TONES[i] })) : []
   const bar = evalCp === null ? 0.5 : winChance(evalCp)
+  const structure = useMemo(() => (plies >= 12 ? spotStructure(fen) : null), [fen, plies])
+  const live = (side: Color) => (over || c.turn() !== side ? clock[side] : clock[side] - (now - turnStart.current))
+  const Clock = ({ side }: { side: Color }) => {
+    const ms = live(side)
+    const running = !over && c.turn() === side
+    return <span className={`clock ${running ? 'on' : ''} ${ms < 30000 ? 'low' : ''}`}>{fmt(ms)}</span>
+  }
 
   return (
     <div className="screen" style={{ gap: 12 }}>
@@ -262,7 +305,7 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
           <div style={{ fontWeight: 800 }}>Ayọ̀ · {level.name}</div>
           <div className="small muted">{thinking ? 'Thinking…' : over ? 'Game over' : myTurn ? 'Your move' : ' '}</div>
         </div>
-        <span className="chip" style={{ flex: 'none', whiteSpace: 'nowrap', fontSize: 12, padding: '6px 10px', boxShadow: 'none' }}>{wheels ? 'Training wheels' : 'On my own'}</span>
+        <Clock side={me === 'w' ? 'b' : 'w'} />
       </div>
 
       {wheels && (
@@ -273,6 +316,19 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
       )}
 
       <Board fen={fen} flip={me === 'b'} movable={myTurn && !thinking ? me : null} legalFor={legalFor} onMove={onMove} lastMove={last} highlights={highlights} arrows={arrows} />
+
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+        <span className="small muted">{wheels ? 'Training wheels' : 'On my own'} · {me === 'w' ? 'You are White' : 'You are Black'}</span>
+        <Clock side={me} />
+      </div>
+
+      {structure && (wheels || over) && (
+        <div className="card" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 4, borderColor: 'rgba(251,176,0,.35)' }}>
+          <div className="eyebrow">Ayọ̀ spots a structure from the book</div>
+          <div style={{ fontWeight: 800 }}>{structure.title} <span className="small muted" style={{ fontWeight: 500 }}>· {structure.summary}</span></div>
+          {over && structure.lessonId && <a className="small" href={`/lesson/${structure.lessonId}`}>Study this structure</a>}
+        </div>
+      )}
 
       {wheels && !over && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: 14 }}>
