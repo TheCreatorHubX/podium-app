@@ -112,6 +112,9 @@ export default function ChessHome() {
           </div>
           <Board fen={game?.fen ?? 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'} mini style={{ width: 92, flex: 'none' }} />
         </button>
+        {c.games.played > 0 && (
+          <button className="chip" style={{ alignSelf: 'flex-start', marginTop: -6, fontSize: 13, padding: '8px 12px' }} onClick={() => nav('/chess/games')}>Your games · replay and review</button>
+        )}
 
         {latest ? (
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

@@ -7,6 +7,7 @@ import Board, { type Arrow, type Highlight } from '../chess/Board'
 import { Chess, type Color } from '../chess/engine'
 import { analyse, engineMove, LEVELS, score, type Line } from '../chess/stockfish'
 import { spotStructure } from '../chess/structures'
+import { listGames, saveGame, words } from '../chess/games'
 import { useStore } from '../lib/store'
 import { track } from '../lib/cloud'
 import * as sfx from '../lib/sound'
@@ -22,21 +23,6 @@ export function savedGame(): Saved | null {
   try { const g = JSON.parse(localStorage.getItem(KEY) ?? 'null'); return g && Array.isArray(g.moves) ? g : null } catch { return null }
 }
 const save = (g: Saved | null) => { if (g) localStorage.setItem(KEY, JSON.stringify(g)); else localStorage.removeItem(KEY) }
-
-const NAMES: Record<string, string> = { p: 'Pawn', n: 'Knight', b: 'Bishop', r: 'Rook', q: 'Queen', k: 'King' }
-/** A move in plain words: "Knight to e5", "Bishop takes on f7", "Castle kingside". */
-function words(fen: string, uci: string): string {
-  const c = new Chess(fen)
-  let m
-  try { m = c.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] ?? 'q' }) } catch { return uci }
-  if (m.san.startsWith('O-O-O')) return 'Castle queenside'
-  if (m.san.startsWith('O-O')) return 'Castle kingside'
-  let s = `${NAMES[m.piece]} ${m.captured ? 'takes on' : 'to'} ${m.to}`
-  if (m.promotion) s += `, becomes a ${NAMES[m.promotion].toLowerCase()}`
-  if (m.san.includes('#')) s += ', checkmate'
-  else if (m.san.includes('+')) s += ', check'
-  return s
-}
 
 const pov = (l: Line) => Math.max(-2000, Math.min(2000, score(l)))
 /** Rough winning chance for the side the score belongs to, 0 to 1. */
@@ -58,6 +44,7 @@ export default function ChessPlay() {
   const [setup, setSetup] = useState<{ mode: Mode; level: number; color: Color | 'r' }>({ mode: resume?.mode ?? 'wheels', level: resume?.level ?? 1, color: 'w' })
   const [game, setGame] = useState<Saved | null>(resume)
   const [round, setRound] = useState(0)
+  const pastGames = useMemo(() => listGames().length, [])
 
   const start = () => {
     const color: Color = setup.color === 'r' ? (Math.random() < 0.5 ? 'w' : 'b') : setup.color
@@ -66,7 +53,7 @@ export default function ChessPlay() {
     track('game_started', { mode: g.mode, level: g.level, color })
   }
 
-  if (game) return <Game key={round} initial={game} onExit={() => nav('/chess')} onNew={() => { save(null); setGame(null) }} />
+  if (game) return <Game key={round} initial={game} onExit={() => nav('/chess')} onNew={() => { save(null); setGame(null) }} onReview={(id) => nav(`/chess/games/${id}`)} />
 
   return (
     <div className="screen">
@@ -109,12 +96,13 @@ export default function ChessPlay() {
 
       <div style={{ marginTop: 'auto', paddingTop: 8 }}>
         <button className="btn" onClick={() => { sfx.unlock(); start() }}>Start the game</button>
+        {pastGames > 0 && <button className="btn ghost" style={{ marginTop: 10 }} onClick={() => nav('/chess/games')}>Your games ({pastGames})</button>}
       </div>
     </div>
   )
 }
 
-function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; onNew: () => void }) {
+function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: () => void; onNew: () => void; onReview: (id: string) => void }) {
   const { practice, update } = useStore()
   const level = LEVELS[initial.level]
   const wheels = initial.mode === 'wheels'
@@ -128,7 +116,7 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
   const [showIdeas, setShowIdeas] = useState(true)
   const [grade, setGrade] = useState<{ label: string; tone: string; better?: string } | null>(null)
   const [evalCp, setEvalCp] = useState<number | null>(null) // from my side
-  const [over, setOver] = useState<null | { result: 'won' | 'lost' | 'drawn'; why: string; xp: number }>(null)
+  const [over, setOver] = useState<null | { result: 'won' | 'lost' | 'drawn'; why: string; xp: number; id: string }>(null)
   const [confirmResign, setConfirmResign] = useState(false)
   const alive = useRef(true)
   // Ten minutes each. The clock of the side to move runs; it pauses while you are away from the game.
@@ -158,7 +146,10 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
     const base = result === 'won' ? (wheels ? 15 : 20) + level.id * 5 : result === 'drawn' ? 10 : 5
     const xp = myMoves >= 8 || result === 'won' ? base : 0
     save(null)
-    setOver({ result, why, xp })
+    const id = `g${Date.now().toString(36)}`
+    const st = spotStructure(c.fen())
+    if (c.history().length >= 2) saveGame({ id, at: Date.now(), mode: initial.mode, level: initial.level, color: me, result, why, moves: c.history(), structure: st?.title })
+    setOver({ result, why, xp, id })
     setIdeas(null)
     const bump = (s: Parameters<NonNullable<Parameters<typeof practice>[1]>>[0]) => {
       const g = s.chess.games
@@ -167,7 +158,7 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
     if (xp > 0) practice(xp, bump); else update(bump)
     track('game_finished', { result, why, mode: initial.mode, level: initial.level, moves: c.history().length })
     if (result === 'won') setTimeout(sfx.fanfare, 300); else if (result === 'lost') setTimeout(sfx.deflate, 200)
-  }, [initial.level, initial.mode, level.id, practice, update, wheels])
+  }, [initial.level, initial.mode, level.id, practice, update, wheels, me])
 
   const checkEnd = useCallback((): boolean => {
     const c = game.current
@@ -378,6 +369,7 @@ function Game({ initial, onExit, onNew }: { initial: Saved; onExit: () => void; 
           {over.result === 'won' && <Confetti count={60} />}
           <div className="display" style={{ fontSize: 28, color: over.result === 'lost' ? '#ff8a8c' : 'var(--teal)' }}>{over.result === 'won' ? 'You won!' : over.result === 'drawn' ? 'A draw' : 'Ayọ̀ wins this one'}</div>
           <p style={{ margin: 0, color: 'var(--text-2)' }}>{over.why}.{over.xp ? ` +${over.xp} XP` : ' Play at least 8 moves to earn XP.'}</p>
+          {game.current.history().length >= 2 && <button className="btn" onClick={() => onReview(over.id)}>Review this game with Ayọ̀</button>}
           <button className="btn teal" onClick={onNew}>Play again</button>
           <button className="btn ghost" onClick={onExit}>Back to the Board Room</button>
         </div>

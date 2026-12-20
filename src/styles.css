@@ -255,3 +255,7 @@ video { width: 100%; border-radius: 18px; background: #000; max-height: 46vh; }
 .shelf::-webkit-scrollbar { display: none; }
 .tabbar.six a { padding: 4px 2px; font-size: 10px; }
 [data-theme='light'] .page h2 { color: var(--maroon); }
+.movelist { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.movelist .mv { flex: none; display: inline-flex; align-items: center; gap: 4px; background: #2a0c08; border: 1px solid var(--line); color: var(--cream); border-radius: 8px; padding: 6px 9px; font-weight: 700; font-size: 13px; }
+.movelist .mv.on { background: var(--amber); color: #2a0606; border-color: var(--amber); }
+.movelist .dot { width: 8px; height: 8px; border-radius: 4px; }
