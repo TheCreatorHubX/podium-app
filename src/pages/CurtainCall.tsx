@@ -19,7 +19,10 @@ export interface CurtainCallState {
   gold?: boolean
   fillers?: number
   wpm?: number
-  wing?: 'stage' | 'chess'
+  wing?: 'stage' | 'chess' | 'reading'
+  /** Reading Room: where to go afterwards, and the chapter just finished */
+  next?: string
+  chapterDone?: string
 }
 
 export default function CurtainCall() {
@@ -40,6 +43,8 @@ export default function CurtainCall() {
 
   if (!r) return <Navigate to="/" replace />
   const chessWing = r.wing === 'chess'
+  const readWing = r.wing === 'reading'
+  const home = r.next ?? (chessWing ? '/chess' : readWing ? '/reading' : '/')
 
   const cues = dailyCues(state)
   const allCues = cues.every((c) => c.value >= c.target)
@@ -52,14 +57,14 @@ export default function CurtainCall() {
         <Confetti />
         <div style={{ position: 'absolute', left: '50%', top: 0, width: 220, marginLeft: -110, height: '50%', background: 'linear-gradient(180deg, rgba(255,230,160,.35), rgba(255,230,160,.03))', clipPath: 'polygon(42% 0,58% 0,100% 100%,0 100%)' }} />
         <div style={{ position: 'relative', zIndex: 2, display: 'flex', flexDirection: 'column', gap: 16, alignItems: 'center' }}>
-          {chessWing ? <Character id="ayo" size={180} className="pop" /> : <Character id="orato" mood="cheer" size={180} className="pop" />}
-          <h1 className="display pop" style={{ fontSize: 46, color: 'var(--amber)', textAlign: 'center', animationDelay: '.15s' }}>{chessWing ? (r.gold ? 'Flawless!' : 'Checkmate!') : r.gold ? 'Encore!' : 'Curtain call!'}</h1>
-          <p style={{ margin: 0, color: 'var(--text-2)', textAlign: 'center' }}>{r.kind === 'take' ? 'Take recorded. That is how speakers are made.' : `“${r.title}” complete.`}</p>
+          {chessWing ? <Character id="ayo" size={180} className="pop" /> : readWing ? <Character id="adaeze" size={180} className="pop" /> : <Character id="orato" mood="cheer" size={180} className="pop" />}
+          <h1 className="display pop" style={{ fontSize: 46, color: 'var(--amber)', textAlign: 'center', animationDelay: '.15s' }}>{chessWing ? (r.gold ? 'Flawless!' : 'Checkmate!') : readWing ? (r.next?.startsWith('/reading/bow') ? 'The end!' : r.chapterDone ? 'Chapter done!' : r.kind === 'take' ? 'Well taught!' : 'Page turned!') : r.gold ? 'Encore!' : 'Curtain call!'}</h1>
+          <p style={{ margin: 0, color: 'var(--text-2)', textAlign: 'center' }}>{r.kind === 'take' ? (readWing ? 'You taught it back. Now it’s yours.' : 'Take recorded. That is how speakers are made.') : r.chapterDone ? `You finished “${r.chapterDone}”.` : `“${r.title}” complete.`}</p>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, width: '100%' }}>
             <div className="statbox pop" style={{ borderColor: 'var(--amber)', animationDelay: '.3s' }}><div className="h" style={{ background: 'var(--amber)', color: 'var(--ink)' }}>TOTAL XP</div><div className="v">+{r.xp}</div></div>
             {r.kind === 'take'
               ? <div className="statbox pop" style={{ borderColor: 'var(--teal)', animationDelay: '.45s' }}><div className="h" style={{ background: 'var(--teal)', color: '#0b2b28' }}>FILLERS</div><div className="v">{r.fillers ?? 0}</div></div>
-              : <div className="statbox pop" style={{ borderColor: 'var(--teal)', animationDelay: '.45s' }}><div className="h" style={{ background: 'var(--teal)', color: '#0b2b28' }}>ACCURACY</div><div className="v">{r.accuracy}%</div></div>}
+              : <div className="statbox pop" style={{ borderColor: 'var(--teal)', animationDelay: '.45s' }}><div className="h" style={{ background: 'var(--teal)', color: '#0b2b28' }}>{readWing ? 'RECALL' : 'ACCURACY'}</div><div className="v">{r.accuracy}%</div></div>}
             <div className="statbox pop" style={{ borderColor: 'var(--cream)', animationDelay: '.6s' }}><div className="h" style={{ background: 'var(--cream)', color: 'var(--stage)' }}>TIME</div><div className="v">{fmtTime(r.seconds)}</div></div>
           </div>
           {r.kind === 'take' && r.wpm ? <p className="muted small" style={{ margin: 0 }}>{r.wpm} words per minute</p> : null}
@@ -131,7 +136,7 @@ export default function CurtainCall() {
         </button>
       )}
       {open && <p className="pop" style={{ textAlign: 'center', fontWeight: 800, color: 'var(--amber)' }}>+25 Stars!</p>}
-      <button className="btn" onClick={() => nav(chessWing ? '/chess' : '/', { replace: true })}>{chessWing ? 'Back to the board' : 'Back to the stage'}</button>
+      <button className="btn" onClick={() => nav(home, { replace: true })}>{r.next?.startsWith('/reading/bow') ? 'Take your Final Bow' : chessWing ? 'Back to the board' : readWing ? 'Back to the Reading Room' : 'Back to the stage'}</button>
     </div>
   )
 }

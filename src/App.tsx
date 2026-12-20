@@ -14,15 +14,21 @@ import ChessHome from './pages/ChessHome'
 import ChessDaily from './pages/ChessDaily'
 import ChessLab from './pages/ChessLab'
 import ChessPlay from './pages/ChessPlay'
-import ReadingSoon from './pages/ReadingSoon'
+import ReadingHome from './pages/ReadingHome'
+import ReadingSitting from './pages/ReadingSitting'
+import ReadingReview from './pages/ReadingReview'
+import ReadingBook from './pages/ReadingBook'
+import ReadingStats from './pages/ReadingStats'
+import ReadingBow from './pages/ReadingBow'
 import CloudSync from './components/CloudSync'
-import { CuesIcon, KnightIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
+import { BookIcon, CuesIcon, KnightIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
 
 function TabBar() {
   return (
-    <nav className="tabbar five" aria-label="Main">
+    <nav className="tabbar five six" aria-label="Main">
       <NavLink to="/" end><StageIcon />Stage</NavLink>
       <NavLink to="/chess" end><KnightIcon />Board</NavLink>
+      <NavLink to="/reading" end><BookIcon />Books</NavLink>
       <NavLink to="/mirror"><MirrorIcon />Mirror</NavLink>
       <NavLink to="/cues"><CuesIcon />Cues</NavLink>
       <NavLink to="/me"><MeIcon />Me</NavLink>
@@ -69,7 +75,12 @@ function Shell() {
         <Route path="/chess/daily" element={<ChessDaily />} />
         <Route path="/chess/lab" element={<ChessLab />} />
         <Route path="/chess/play" element={<ChessPlay />} />
-        <Route path="/reading" element={<ReadingSoon />} />
+        <Route path="/reading" element={<ReadingHome />} />
+        <Route path="/reading/sit/:id" element={<ReadingSitting />} />
+        <Route path="/reading/review" element={<ReadingReview />} />
+        <Route path="/reading/book/:id" element={<ReadingBook />} />
+        <Route path="/reading/stats" element={<ReadingStats />} />
+        <Route path="/reading/bow/:id" element={<ReadingBow />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {showTabs && <TabBar />}

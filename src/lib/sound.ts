@@ -301,3 +301,26 @@ export function check() {
 export function clockTick() {
   tone(NOTE(24), { type: 'square', vol: 0.025, decay: 0.03, verb: false })
 }
+
+/* ---------- Reading Room ---------- */
+
+/** A paper page turning. */
+export function pageTurn() {
+  noise(0.28, { vol: 0.07, freq: 2400, sweepTo: 900, q: 0.6, verb: false })
+  noise(0.12, { vol: 0.04, freq: 5200, q: 1.2, delay: 0.08, verb: false })
+  haptic(6)
+}
+
+/** A highlighter stroke: a quick soft squeak and a tiny chime. */
+export function highlight() {
+  noise(0.16, { vol: 0.05, freq: 3800, sweepTo: 5200, q: 2, verb: false })
+  tone(NOTE(24), { type: 'sine', vol: 0.05, decay: 0.2, delay: 0.06 })
+  haptic(10)
+}
+
+/** A chapter closes: a warm three-note bell. */
+export function chapterBell() {
+  bell(NOTE(0), 0, 0.12, 0.9)
+  bell(NOTE(7), 0.12, 0.12, 0.9)
+  bell(NOTE(16), 0.24, 0.13, 1.4)
+}

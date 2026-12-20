@@ -224,3 +224,34 @@ video { width: 100%; border-radius: 18px; background: #000; max-height: 46vh; }
 .clock { flex: none; font-family: var(--display); font-size: 22px; font-weight: 700; padding: 4px 12px; border-radius: 10px; background: #2a0c08; border: 1px solid var(--line); color: var(--text-2); font-variant-numeric: tabular-nums; min-width: 78px; text-align: center; }
 .clock.on { background: #f3e4c8; color: #2a0606; border-color: #f3e4c8; }
 .clock.low.on { background: #ff4d52; color: #fff; border-color: #ff4d52; }
+
+/* ---------- Reading Room ---------- */
+.book-cover { position: relative; flex: none; border-radius: 6px 10px 10px 6px; display: flex; flex-direction: column; color: #fff6e8; box-shadow: 0 8px 18px rgba(0,0,0,.45), inset 0 0 0 1px rgba(251,176,0,.25); overflow: hidden; }
+.book-spine { position: absolute; left: 0; top: 0; bottom: 0; width: 8%; background: linear-gradient(90deg, rgba(0,0,0,.35), rgba(255,255,255,.08) 60%, rgba(0,0,0,.2)); }
+.book-title { font-family: var(--display); font-weight: 700; text-transform: uppercase; line-height: 1.05; letter-spacing: .3px; display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
+.book-author { margin-top: auto; font-size: .72em; opacity: .85; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.book-done { position: absolute; right: -26%; top: 9%; transform: rotate(35deg); background: var(--teal); color: #0b2b28; font-size: 9px; font-weight: 800; letter-spacing: 1px; text-transform: uppercase; padding: 2px 30%; }
+.ring { position: relative; flex: none; }
+.ring b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--display); font-size: 17px; }
+.read-node { width: 46px; height: 46px; border-radius: 50%; border: none; display: flex; align-items: center; justify-content: center; flex: none; }
+.read-node.done { background: var(--teal); box-shadow: 0 5px 0 var(--teal-edge); }
+.read-node.gold { background: linear-gradient(135deg, #ffe29a, var(--amber)); box-shadow: 0 5px 0 var(--amber-edge); }
+.read-node.current { width: 56px; height: 56px; background: var(--amber); box-shadow: 0 6px 0 var(--amber-edge), 0 0 0 7px rgba(251,176,0,.2); animation: pulse 2.2s infinite; }
+.read-node.locked { background: var(--stage-4); box-shadow: 0 5px 0 var(--stage-3); }
+.read-node.finale { border-radius: 14px; }
+.chapter-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: var(--card); border: 1px solid var(--line); }
+.page { font-family: 'Literata', Georgia, 'Times New Roman', serif; color: var(--cream); line-height: 1.75; letter-spacing: .1px; }
+.page.sans { font-family: var(--body); line-height: 1.7; }
+.page p { margin: 0 0 1.1em; }
+.page h2 { font-family: var(--display); text-transform: uppercase; color: var(--amber); font-size: 1.25em; line-height: 1.2; margin: 1.2em 0 .7em; letter-spacing: .5px; }
+.page h2:first-child { margin-top: .2em; }
+.sent { cursor: pointer; border-radius: 4px; transition: background .2s; -webkit-tap-highlight-color: transparent; }
+.sent.marked { background: linear-gradient(180deg, transparent 18%, rgba(251,176,0,.42) 18%, rgba(251,176,0,.42) 88%, transparent 88%); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+[data-theme='light'] .sent.marked { background: linear-gradient(180deg, transparent 18%, rgba(251,176,0,.5) 18%, rgba(251,176,0,.5) 88%, transparent 88%); }
+.speaking { background: rgba(46,196,182,.12); border-radius: 8px; box-shadow: 0 0 0 6px rgba(46,196,182,.12); }
+.gap-q { font-family: 'Literata', Georgia, serif; font-size: 19px; line-height: 1.6; padding: 16px; border-radius: 18px; background: var(--stage-2); border: 1px solid var(--line); }
+.quote-card { font-family: 'Literata', Georgia, serif; font-size: 17px; line-height: 1.6; padding: 16px 16px 16px 20px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--amber); }
+.shelf { display: flex; gap: 14px; overflow-x: auto; padding: 4px 2px 10px; scrollbar-width: none; }
+.shelf::-webkit-scrollbar { display: none; }
+.tabbar.six a { padding: 4px 2px; font-size: 10px; }
+[data-theme='light'] .page h2 { color: var(--maroon); }

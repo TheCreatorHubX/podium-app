@@ -45,3 +45,6 @@ export const ChestIcon = ({ size = 40, open = false }) => (
 export const KnightIcon = ({ color = 'currentColor' }) => (
   <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M7 21h11M8.5 18.5h8c0-3-.6-5.4-1.6-7.6-.9-2-1-3.6-.4-5.2-2.4.2-4.6 1.6-6 3.7L6 10.2c-.6.4-.8 1.1-.5 1.7l.4.8c.3.6 1 .8 1.6.5l1.8-.9c.2 1.6-.4 3.2-.8 6.2Z" stroke={color} strokeWidth="2" strokeLinejoin="round" /><circle cx="11.4" cy="8.6" r="1" fill={color} /></svg>
 )
+export const BookIcon = ({ color = 'currentColor' }) => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M3 5.5C5.5 4 8.5 4 12 6c3.5-2 6.5-2 9-.5V19c-2.5-1.5-5.5-1.5-9 .5-3.5-2-6.5-2-9-.5z" /><path d="M12 6v13.5" /></svg>
+)
