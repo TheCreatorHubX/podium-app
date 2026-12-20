@@ -50,6 +50,9 @@ export interface ChessState {
 
 export type Wing = 'stage' | 'chess' | 'reading'
 
+import type { ReadingState } from '../reading/types'
+export const initialReading: ReadingState = { introSeen: false, pace: 10, books: [], review: [], secondsByDay: {}, wordsByDay: {}, reviewedDay: null, font: 19, serif: true }
+
 export interface PodiumState {
   onboarded: boolean
   name: string
@@ -72,6 +75,7 @@ export interface PodiumState {
   cues: CueProgress
   personalBests: { fewestFillersPerMin: number | null; longestTakeSecs: number }
   chess: ChessState
+  reading: ReadingState
   focus: Wing
 }
 
@@ -115,6 +119,7 @@ const initial: PodiumState = {
   cues: freshCues(),
   personalBests: { fewestFillersPerMin: null, longestTakeSecs: 0 },
   chess: { introSeen: false, startRating: null, goal: 0, ratings: [], spotterBest: 0, spotterRuns: 0, daily: {}, games: { played: 0, won: 0, drawn: 0, lost: 0 }, level: null },
+  reading: initialReading,
   focus: 'stage',
 }
 
@@ -123,7 +128,7 @@ function load(): PodiumState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return initial
     const saved = JSON.parse(raw)
-    return { ...initial, ...saved, chess: { ...initial.chess, ...(saved.chess ?? {}) } }
+    return { ...initial, ...saved, chess: { ...initial.chess, ...(saved.chess ?? {}) }, reading: { ...initialReading, ...(saved.reading ?? {}) } }
   } catch {
     return initial
   }
@@ -301,6 +306,16 @@ export function useStore(): Ctx {
 }
 
 export function dailyCues(s: PodiumState) {
+  if (s.focus === 'reading') {
+    const today = dayKey()
+    const r = s.reading ?? initialReading
+    const sat = r.books.reduce((n, b) => n + b.sittings.filter((x) => x.day === today).length, 0)
+    return [
+      { id: 'xp', label: `Earn ${s.dailyGoalXp} XP`, value: s.cues.xp, target: s.dailyGoalXp },
+      { id: 'sitting', label: 'Finish today’s Sitting', value: sat, target: 1 },
+      { id: 'minutes', label: `Read for ${r.pace} minutes`, value: Math.floor((r.secondsByDay[today] ?? 0) / 60), target: r.pace, unit: 'm' },
+    ] as { id: string; label: string; value: number; target: number; unit?: string }[]
+  }
   const third = s.focus === 'chess'
     ? { id: 'daily', label: 'Solve Today’s Position', value: s.chess.daily[dayKey()] ? 1 : 0, target: 1 }
     : { id: 'speak', label: 'Speak for 2 minutes', value: Math.round(s.cues.speakSeconds), target: 120, unit: 's' }

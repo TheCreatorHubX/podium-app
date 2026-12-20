@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import { ACTS } from '../content'
 import { cloudEnabled, ensureSession, getUser, pushProfile, track } from '../lib/cloud'
 import { useStore, type PodiumState } from '../lib/store'
+import { stateForCloud } from '../reading/cloud'
 
 const ORDER = ACTS.flatMap((a) => a.scenes.flatMap((s) => s.lessons.map((l) => l.id)))
 
@@ -35,7 +36,7 @@ export default function CloudSync() {
     if (!state.onboarded) return
     const t = setTimeout(async () => {
       const u = await getUser()
-      await pushProfile(summarise(state), state, u?.email ?? null)
+      await pushProfile(summarise(state), stateForCloud(state), u?.email ?? null)
     }, 2500)
     return () => clearTimeout(t)
   }, [state])

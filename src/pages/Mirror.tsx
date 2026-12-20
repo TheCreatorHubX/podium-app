@@ -22,9 +22,12 @@ export default function Mirror() {
   const rehearsal = !!rehearsalAct
   const REHEARSAL = rehearsalAct?.rehearsal ?? { prompt: '', seconds: 60 }
   const nav = useNavigate()
-  const { state, addTake } = useStore()
+  const { state, addTake, update } = useStore()
+  // Teach-back from the Reading Room: ?teach=<bookId>:<chapter>&prompt=...
+  const teach = params.get('teach')
+  const teachPrompt = teach ? params.get('prompt') : null
 
-  const [prompt, setPrompt] = useState(rehearsal ? REHEARSAL.prompt : MIRROR_PROMPTS[Math.floor(Math.random() * MIRROR_PROMPTS.length)])
+  const [prompt, setPrompt] = useState(rehearsal ? REHEARSAL.prompt : teachPrompt ?? MIRROR_PROMPTS[Math.floor(Math.random() * MIRROR_PROMPTS.length)])
   const [length, setLength] = useState(rehearsal ? REHEARSAL.seconds : 60)
   const [useVideo, setUseVideo] = useState(true)
   const [phase, setPhase] = useState<Phase>('setup')
@@ -52,7 +55,14 @@ export default function Mirror() {
   }
 
   if (phase === 'review' && rec.take) {
-    return <Review take={rec.take} prompt={prompt} onRetake={() => { rec.reset(); setPhase('setup') }} onSave={(cc, rec2) => { const r = addTake(rehearsalAct ? { ...rec2, rehearsal: rehearsalAct.id } : rec2); nav('/curtain-call', { state: { ...cc, ...r } }) }} />
+    return <Review take={rec.take} prompt={prompt} onRetake={() => { rec.reset(); setPhase('setup') }} onSave={(cc, rec2) => {
+      const r = addTake(rehearsalAct ? { ...rec2, rehearsal: rehearsalAct.id } : rec2)
+      if (teach) {
+        const [bookId, ch] = teach.split(':')
+        update((s) => ({ ...s, reading: { ...s.reading, books: s.reading.books.map((b) => b.id === bookId && !b.taught.includes(Number(ch)) ? { ...b, taught: [...b.taught, Number(ch)] } : b) } }))
+      }
+      nav('/curtain-call', { state: { ...cc, ...r, ...(teach ? { wing: 'reading', title: 'Teach-back' } : {}) } })
+    }} />
   }
 
   return (
@@ -62,7 +72,7 @@ export default function Mirror() {
         {phase === 'setup' && (
           <>
             <div>
-              <div className="eyebrow">{rehearsalAct ? `Act ${rehearsalAct.number} Rehearsal` : 'The Mirror'}</div>
+              <div className="eyebrow">{rehearsalAct ? `Act ${rehearsalAct.number} Rehearsal` : teach ? 'Teach-back' : 'The Mirror'}</div>
               <h1 className="display" style={{ fontSize: 32, marginTop: 4 }}>Record. Then really look.</h1>
             </div>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-end' }}>
@@ -72,7 +82,8 @@ export default function Mirror() {
             <div className="card" style={{ textAlign: 'center', padding: 20, borderColor: 'rgba(251,176,0,.35)' }}>
               <div className="eyebrow">Your prompt</div>
               <div style={{ fontSize: 20, fontWeight: 800, marginTop: 8, lineHeight: 1.35 }}>{prompt}</div>
-              {!rehearsal && <button className="link-btn" onClick={spin} style={{ marginTop: 6 }}>Spin again</button>}
+              {!rehearsal && !teach && <button className="link-btn" onClick={spin} style={{ marginTop: 6 }}>Spin again</button>}
+              {teach && <div className="small muted" style={{ marginTop: 8 }}>Explain it as if to a friend who hasn’t read it. Teaching is the surest way to remember.</div>}
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }} role="radiogroup" aria-label="Length">
               {[60, 90, 120].map((s) => (

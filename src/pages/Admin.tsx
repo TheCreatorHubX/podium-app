@@ -6,6 +6,7 @@ import type { Exercise } from '../content/types'
 import { ADMIN_CODE, isAdmin, setAdmin } from '../lib/admin'
 import { useStore } from '../lib/store'
 import { CloseIcon } from '../components/Icons'
+import AdminReading from '../components/AdminReading'
 import AdminData from '../components/AdminData'
 
 const TYPE_LABEL: Record<Exercise['type'], string> = {
@@ -21,7 +22,7 @@ export default function Admin() {
   const [code, setCode] = useState('')
   const [err, setErr] = useState(false)
   const [open, setOpen] = useState<string | null>(ACTS[0].id)
-  const [tab, setTab] = useState<'course' | 'analytics' | 'users'>('course')
+  const [tab, setTab] = useState<'course' | 'analytics' | 'users' | 'reading'>('course')
 
   if (!ok) {
     return (
@@ -53,10 +54,11 @@ export default function Admin() {
         </div>
         <button onClick={() => nav('/')} aria-label="Close admin" style={{ background: 'none', border: 'none', width: 44, height: 44 }}><CloseIcon /></button>
       </div>
-      <div className="tabs" role="tablist">
-        {(['course', 'analytics', 'users'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'course' ? 'Course' : t === 'analytics' ? 'Analytics' : 'Users'}</button>)}
+      <div className="tabs" role="tablist" style={{ gridTemplateColumns: "repeat(4, minmax(0, 1fr))" }}>
+        {(['course', 'analytics', 'users', 'reading'] as const).map((t) => <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? 'on' : ''} onClick={() => setTab(t)}>{t === 'course' ? 'Course' : t === 'analytics' ? 'Analytics' : t === 'users' ? 'Users' : 'Reading'}</button>)}
       </div>
-      {tab !== 'course' && <AdminData tab={tab} />}
+      {(tab === 'analytics' || tab === 'users') && <AdminData tab={tab} />}
+      {tab === 'reading' && <AdminReading />}
       {tab === 'course' && <>
       <p className="muted small" style={{ margin: 0 }}>
         {ACTS.length} Acts · {totals.scenes} Scenes · {totals.lessons} lessons · {totals.ex} exercises. Previews don’t spend Breath or save progress,
