@@ -106,8 +106,9 @@ export function findChapters(blocks: Block[], marks?: number[]): Chapter[] {
 interface PdfItem { str: string; x: number; y: number; h: number; w: number; eol: boolean }
 
 async function fromPdf(buf: ArrayBuffer, onProgress?: (p: number) => void) {
-  const pdfjs = await import('pdfjs-dist')
-  const worker = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default
+  // the legacy build runs on older iPhones and iPads too (the modern build needs the very latest Safari)
+  const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
+  const worker = (await import('pdfjs-dist/legacy/build/pdf.worker.min.mjs?url')).default
   pdfjs.GlobalWorkerOptions.workerSrc = worker
   const task = pdfjs.getDocument({ data: new Uint8Array(buf) })
   const doc = await task.promise

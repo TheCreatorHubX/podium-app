@@ -32,7 +32,8 @@ export default function AddBook({ onClose, onAdded }: { onClose: () => void; onA
       setX(out); setTitle(out.title); setAuthor(out.author)
       sfx.pageTurn()
     } catch (e) {
-      setErr(e instanceof ExtractError ? e.message : 'We could not open that file. If it is a PDF, it may be locked with a password.')
+      const why = e instanceof Error ? e.message : String(e)
+      setErr(e instanceof ExtractError ? e.message : /password/i.test(why) ? 'This PDF is locked with a password. Unlock it and try again.' : `We could not open that file. (${why.slice(0, 120)})`)
       sfx.wrong()
       track('book_import_failed', { type: f.name.split('.').pop()?.toLowerCase(), reason: e instanceof Error ? e.message.slice(0, 80) : 'unknown' })
     } finally { setBusy(null) }
