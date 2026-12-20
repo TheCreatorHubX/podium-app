@@ -35,6 +35,21 @@ export interface CueProgress {
   claimed: boolean
 }
 
+export interface ChessState {
+  introSeen: boolean
+  startRating: number | null
+  goal: number
+  ratings: { day: string; rating: number }[]
+  spotterBest: number
+  spotterRuns: number
+  daily: Record<string, boolean>
+  games: { played: number; won: number; drawn: number; lost: number }
+  /** Where they said they are when they joined the chess wing. */
+  level: 'new' | 'casual' | 'rated' | null
+}
+
+export type Wing = 'stage' | 'chess' | 'reading'
+
 export interface PodiumState {
   onboarded: boolean
   name: string
@@ -56,6 +71,8 @@ export interface PodiumState {
   takes: TakeRecord[]
   cues: CueProgress
   personalBests: { fewestFillersPerMin: number | null; longestTakeSecs: number }
+  chess: ChessState
+  focus: Wing
 }
 
 export function dayKey(d = new Date()): string {
@@ -97,13 +114,16 @@ const initial: PodiumState = {
   takes: [],
   cues: freshCues(),
   personalBests: { fewestFillersPerMin: null, longestTakeSecs: 0 },
+  chess: { introSeen: false, startRating: null, goal: 0, ratings: [], spotterBest: 0, spotterRuns: 0, daily: {}, games: { played: 0, won: 0, drawn: 0, lost: 0 }, level: null },
+  focus: 'stage',
 }
 
 function load(): PodiumState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return initial
-    return { ...initial, ...JSON.parse(raw) }
+    const saved = JSON.parse(raw)
+    return { ...initial, ...saved, chess: { ...initial.chess, ...(saved.chess ?? {}) } }
   } catch {
     return initial
   }
@@ -170,6 +190,8 @@ interface Ctx {
   finishLesson: (r: Omit<LessonResult, 'streakExtended' | 'newStreak' | 'milestone'>) => LessonResult
   addTake: (t: TakeRecord) => { streakExtended: boolean; newStreak: number; milestone: number | null }
   claimCues: () => void
+  /** XP from practice outside a lesson (Daily Position, Structure Spotter). Counts toward the streak. */
+  practice: (xp: number, change?: (s: PodiumState) => PodiumState) => { streakExtended: boolean; newStreak: number; milestone: number | null }
   reset: () => void
 }
 
@@ -259,6 +281,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       track('take_saved', { seconds: t.seconds, wpm: t.wpm, fillers: t.fillers, hedges: t.hedges, clarity: t.clarity, delivery: t.delivery, structure: t.structure, presence: t.presence, rehearsal: t.rehearsal ?? null })
       return { streakExtended, newStreak: next.streak, milestone }
     },
+    practice: (xp, change) => {
+      const { next, streakExtended, milestone } = creditDay(change ? change(state) : state, xp, 0, 0)
+      setState(next)
+      return { streakExtended, newStreak: next.streak, milestone }
+    },
     claimCues: () => { track('cues_claimed'); return setState((s) => ({ ...s, stars: s.stars + 25, cues: { ...s.cues, claimed: true } })) },
     reset: () => { localStorage.removeItem(STORAGE_KEY); setState({ ...initial, breathUpdatedAt: Date.now(), cues: freshCues() }) },
   }), [state, update])
@@ -274,9 +301,12 @@ export function useStore(): Ctx {
 }
 
 export function dailyCues(s: PodiumState) {
+  const third = s.focus === 'chess'
+    ? { id: 'daily', label: 'Solve Today’s Position', value: s.chess.daily[dayKey()] ? 1 : 0, target: 1 }
+    : { id: 'speak', label: 'Speak for 2 minutes', value: Math.round(s.cues.speakSeconds), target: 120, unit: 's' }
   return [
     { id: 'xp', label: `Earn ${s.dailyGoalXp} XP`, value: s.cues.xp, target: s.dailyGoalXp },
     { id: 'lessons', label: 'Finish 2 lessons', value: s.cues.lessons, target: 2 },
-    { id: 'speak', label: 'Speak for 2 minutes', value: Math.round(s.cues.speakSeconds), target: 120, unit: 's' },
-  ]
+    third,
+  ] as { id: string; label: string; value: number; target: number; unit?: string }[]
 }

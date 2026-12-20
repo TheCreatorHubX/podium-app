@@ -1,6 +1,6 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { press, tap } from './lib/sound'
-import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation } from 'react-router-dom'
+import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { StoreProvider, useStore } from './lib/store'
 import Onboarding from './pages/Onboarding'
 import Home from './pages/Home'
@@ -10,13 +10,19 @@ import Mirror from './pages/Mirror'
 import Cues from './pages/Cues'
 import Me from './pages/Me'
 import Admin from './pages/Admin'
+import ChessHome from './pages/ChessHome'
+import ChessDaily from './pages/ChessDaily'
+import ChessLab from './pages/ChessLab'
+import ChessPlay from './pages/ChessPlay'
+import ReadingSoon from './pages/ReadingSoon'
 import CloudSync from './components/CloudSync'
-import { CuesIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
+import { CuesIcon, KnightIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
 
 function TabBar() {
   return (
-    <nav className="tabbar" aria-label="Main">
+    <nav className="tabbar five" aria-label="Main">
       <NavLink to="/" end><StageIcon />Stage</NavLink>
+      <NavLink to="/chess" end><KnightIcon />Board</NavLink>
       <NavLink to="/mirror"><MirrorIcon />Mirror</NavLink>
       <NavLink to="/cues"><CuesIcon />Cues</NavLink>
       <NavLink to="/me"><MeIcon />Me</NavLink>
@@ -37,8 +43,17 @@ function Shell() {
   }, [])
   const { state } = useStore()
   const loc = useLocation()
+  const nav = useNavigate()
+  // Opening the app lands you in the wing you were last using.
+  const landed = useRef(false)
+  useEffect(() => {
+    if (landed.current) return
+    landed.current = true
+    if (loc.pathname === '/' && state.onboarded && state.focus === 'chess') nav('/chess', { replace: true })
+    if (loc.pathname === '/' && state.onboarded && state.focus === 'reading') nav('/reading', { replace: true })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!state.onboarded && loc.pathname !== '/welcome' && loc.pathname !== '/admin') return <Navigate to="/welcome" replace />
-  const showTabs = ['/', '/mirror', '/cues', '/me'].includes(loc.pathname)
+  const showTabs = ['/', '/chess', '/reading', '/mirror', '/cues', '/me'].includes(loc.pathname)
   return (
     <div className="app">
       <Routes>
@@ -50,6 +65,11 @@ function Shell() {
         <Route path="/cues" element={<Cues />} />
         <Route path="/me" element={<Me />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/chess" element={<ChessHome />} />
+        <Route path="/chess/daily" element={<ChessDaily />} />
+        <Route path="/chess/lab" element={<ChessLab />} />
+        <Route path="/chess/play" element={<ChessPlay />} />
+        <Route path="/reading" element={<ReadingSoon />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {showTabs && <TabBar />}

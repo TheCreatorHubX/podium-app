@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { ACTS } from '../content'
+import { CHESS_FAMILIES } from '../chess/course'
 import type { Exercise } from '../content/types'
 import { ADMIN_CODE, isAdmin, setAdmin } from '../lib/admin'
 import { useStore } from '../lib/store'
@@ -10,6 +11,7 @@ import AdminData from '../components/AdminData'
 const TYPE_LABEL: Record<Exercise['type'], string> = {
   learn: 'Learn', choice: 'Choice', match: 'Match', order: 'Order', 'speak-line': 'Say a line', 'speak-open': 'Speak',
   write: 'Write', breathe: 'Breathe', camera: 'Camera', 'speak-pace': 'Pace',
+  'c-learn': 'Board idea', 'c-tap': 'Tap the board', 'c-choice': 'Board question', 'c-move': 'Find the move',
 }
 
 export default function Admin() {
@@ -61,11 +63,11 @@ export default function Admin() {
         and you can skip any exercise. While admin mode is on, every node on the Stage is also open.
       </p>
 
-      {ACTS.map((act) => (
+      {[...ACTS, ...CHESS_FAMILIES].map((act) => (
         <div key={act.id} className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <button onClick={() => setOpen(open === act.id ? null : act.id)} style={{ background: 'none', border: 'none', color: 'inherit', textAlign: 'left', padding: 0, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <span>
-              <span className="eyebrow">Act {act.number}</span>
+              <span className="eyebrow">{act.id.startsWith('cf') ? `Chess · Family ${act.number}` : `Act ${act.number}`}</span>
               <span className="display" style={{ display: 'block', fontSize: 22 }}>{act.title}</span>
             </span>
             <span className="muted small">{act.scenes.length} scenes {open === act.id ? '▴' : '▾'}</span>
