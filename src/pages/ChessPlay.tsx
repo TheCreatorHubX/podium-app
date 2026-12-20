@@ -110,6 +110,8 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
   const wheels = initial.mode === 'wheels'
   const guided = initial.mode === 'guided'
   const assisted = wheels || guided
+  /** Looking back through the game: how many moves to show (null = the live position). */
+  const [view, setView] = useState<number | null>(null)
   const [tones, setTones] = useState<{ sq: string; map: Record<string, Tone>; note: string } | null>(null)
   const me = initial.color
   const game = useRef<Chess>(null as unknown as Chess)
@@ -310,6 +312,20 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
   }
 
   const c = useMemo(() => new Chess(fen), [fen])
+  // Every position so far, for the back/forward arrows. Rebuilt when the live position changes.
+  const past = useMemo(() => {
+    const r = new Chess(); const fens = [r.fen()]; const lm: ([string, string] | null)[] = [null]
+    for (const m of game.current.history()) { const x = r.move(m); fens.push(r.fen()); lm.push([x.from, x.to]) }
+    return { fens, lm }
+  }, [fen]) // eslint-disable-line react-hooks/exhaustive-deps
+  const viewing = view !== null && view < past.fens.length - 1
+  const step = (d: number) => {
+    const end = past.fens.length - 1
+    const cur = view ?? end
+    const next = Math.max(0, Math.min(end, cur + d))
+    setView(next >= end ? null : next)
+    if (next !== cur) sfx.pieceMove()
+  }
   const plies = (Number(fen.split(' ')[5]) - 1) * 2 + (fen.split(' ')[1] === 'b' ? 1 : 0)
   const myTurn = c.turn() === me && !over
   const highlights: Highlight[] = []
@@ -346,7 +362,17 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
         </div>
       )}
 
-      <Board fen={fen} flip={me === 'b'} movable={myTurn && !thinking ? me : null} legalFor={legalFor} onMove={onMove} lastMove={last} highlights={highlights} arrows={arrows} onSelect={guided ? onSelect : undefined} targetTones={tones?.map} />
+      <Board fen={viewing ? past.fens[view!] : fen} flip={me === 'b'} movable={myTurn && !thinking && !viewing ? me : null} legalFor={legalFor} onMove={onMove} lastMove={viewing ? past.lm[view!] : last} highlights={viewing ? [] : highlights} arrows={viewing ? [] : arrows} onSelect={guided ? onSelect : undefined} targetTones={tones?.map} />
+
+      <div className="game-nav">
+        <button className="btn ghost" aria-label="Start of the game" onClick={() => { setView(0); sfx.pieceMove() }} disabled={past.fens.length < 2 || view === 0}>⏮</button>
+        <button className="btn ghost" aria-label="One move back" onClick={() => step(-1)} disabled={past.fens.length < 2 || view === 0}>◀</button>
+        <span className="small" style={{ flex: 1, textAlign: 'center', fontWeight: 700, color: viewing ? 'var(--amber)' : 'var(--text-4)' }}>
+          {viewing ? `Looking back · move ${Math.ceil(view! / 2)} of ${Math.ceil((past.fens.length - 1) / 2)}` : `Move ${Math.max(1, Math.ceil((past.fens.length - 1) / 2))}`}
+        </span>
+        <button className="btn ghost" aria-label="One move forward" onClick={() => step(1)} disabled={!viewing}>▶</button>
+        <button className="btn ghost" aria-label="Back to the live game" onClick={() => setView(null)} disabled={!viewing} style={viewing ? { borderColor: 'var(--amber)', color: 'var(--amber)' } : undefined}>⏭</button>
+      </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
         <span className="small muted">{wheels ? 'Training wheels' : guided ? 'Guided' : 'On my own'} · {me === 'w' ? 'You are White' : 'You are Black'}</span>

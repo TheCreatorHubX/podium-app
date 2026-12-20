@@ -91,8 +91,8 @@ export default function ChessReview() {
     const fen = fens[m.ply]
     const ex = {
       type: 'c-move', character: 'ayo',
-      prompt: `Move ${Math.floor(m.ply / 2) + 1}. In the game you played ${words(fen, uci[m.ply])}. There was something better. Find it.`,
-      pos: { fen, flip: g.color === 'b' }, solution: [m.bestSan],
+      prompt: `Move ${Math.floor(m.ply / 2) + 1}. In the game you played ${words(fen, uci[m.ply])} (the red arrow). There was something better. Find it.`,
+      pos: { fen, flip: g.color === 'b', arrows: `${uci[m.ply].slice(0, 4)}:bad`, marks: `${uci[m.ply].slice(0, 2)}:bad` }, solution: [m.bestSan],
       explain: `${words(fen, m.best)} keeps you at ${pawns(m.before)}. Your move dropped it to ${pawns(m.after)}.`,
     } as unknown as Extract<Exercise, { type: 'c-move' }>
     const done = drill.i >= misses.length - 1

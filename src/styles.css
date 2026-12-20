@@ -261,3 +261,5 @@ video { width: 100%; border-radius: 18px; background: #000; max-height: 46vh; }
 .movelist .dot { width: 8px; height: 8px; border-radius: 4px; }
 .hl.dot.toned::after { width: 40%; height: 40%; background: var(--t); box-shadow: 0 0 0 3px rgba(42,6,6,.45); opacity: .95; }
 .hl.dot.cap.toned::after { width: 92%; height: 92%; background: transparent; border: 6px solid var(--t); box-shadow: none; }
+.game-nav { display: flex; align-items: center; gap: 6px; }
+.game-nav .btn { width: 44px; height: 40px; padding: 0; flex: none; font-size: 15px; }

@@ -3,7 +3,7 @@ import { FILES, placement, squareXY, type Color, type Placed } from './engine'
 
 export type Tone = 'key' | 'good' | 'bad' | 'soft'
 export interface Highlight { sq: string; tone?: Tone }
-export interface Arrow { from: string; to: string; tone?: Tone }
+export interface Arrow { from: string; to: string; tone?: Tone; faint?: boolean }
 
 interface Props {
   fen: string
@@ -179,7 +179,7 @@ export default function Board({ fen, flip = false, highlights = [], arrows = [],
               const cx1 = x1 * 100 + 50, cy1 = y1 * 100 + 50, cx2 = x2 * 100 + 50, cy2 = y2 * 100 + 50
               const len = Math.hypot(cx2 - cx1, cy2 - cy1)
               const k = (len - 34) / len
-              return <line key={i} x1={cx1} y1={cy1} x2={cx1 + (cx2 - cx1) * k} y2={cy1 + (cy2 - cy1) * k} stroke={TONE[a.tone ?? 'key']} strokeWidth="17" strokeLinecap="round" opacity=".82" markerEnd={`url(#ah-${a.tone ?? 'key'})`} />
+              return <line key={i} x1={cx1} y1={cy1} x2={cx1 + (cx2 - cx1) * k} y2={cy1 + (cy2 - cy1) * k} stroke={TONE[a.tone ?? 'key']} strokeWidth="17" strokeLinecap="round" opacity={a.faint ? 0.5 : 0.82} markerEnd={`url(#ah-${a.tone ?? 'key'})`} />
             })}
           </svg>
         )}
