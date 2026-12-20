@@ -108,7 +108,8 @@ export default function ChessHome() {
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="eyebrow">{game ? 'Game in progress' : 'Play a game'}</div>
             <div className="display" style={{ fontSize: 24, lineHeight: 1.1 }}>{game ? 'Pick up where you left off' : 'Play against Ayọ̀'}</div>
-            <div className="small muted" style={{ marginTop: 4 }}>{c.games.played ? `${c.games.won} won · ${c.games.drawn} drawn · ${c.games.lost} lost` : 'On your own, or with training wheels that show you the best moves.'}</div>
+            <div className="small muted" style={{ marginTop: 4 }}>{c.games.played ? `${c.games.won} won · ${c.games.drawn} drawn · ${c.games.lost} lost` : 'On your own, guided, or with training wheels.'}</div>
+            {c.elo !== null && <div style={{ marginTop: 6, fontWeight: 800 }}>Podium rating <span style={{ color: 'var(--amber)' }}>{c.elo}</span>{c.eloGames < 20 && <span className="small muted" style={{ fontWeight: 600 }}> · settling in</span>}</div>}
           </div>
           <Board fen={game?.fen ?? 'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 0 1'} mini style={{ width: 92, flex: 'none' }} />
         </button>

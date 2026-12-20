@@ -3,7 +3,7 @@ import { FILES, placement, squareXY, type Color, type Placed } from './engine'
 
 export type Tone = 'key' | 'good' | 'bad' | 'soft'
 export interface Highlight { sq: string; tone?: Tone }
-export interface Arrow { from: string; to: string; tone?: Tone }
+export interface Arrow { from: string; to: string; tone?: Tone; faint?: boolean }
 
 interface Props {
   fen: string
@@ -24,6 +24,10 @@ interface Props {
   coords?: boolean
   shake?: number
   style?: CSSProperties
+  /** Told when the player picks up or puts down a piece. */
+  onSelect?: (sq: string | null) => void
+  /** Colour the move dots: how good each destination is. */
+  targetTones?: Record<string, Tone>
 }
 
 const TONE: Record<Tone, string> = { key: '#FBB000', good: '#2EC4B6', bad: '#FF4D52', soft: '#FFF6E8' }
@@ -51,7 +55,7 @@ function reconcile(prev: Placed[], next: Placed[]): Placed[] {
   })
 }
 
-export default function Board({ fen, flip = false, highlights = [], arrows = [], lastMove, movable, legalFor, onMove, onTap, selected = [], marks = {}, hint, mini, coords = !mini, shake = 0, style }: Props) {
+export default function Board({ fen, flip = false, highlights = [], arrows = [], lastMove, movable, legalFor, onMove, onTap, selected = [], marks = {}, hint, mini, coords = !mini, shake = 0, style, onSelect, targetTones }: Props) {
   const [pieces, setPieces] = useState<Placed[]>(() => placement(fen).map((p) => ({ ...p, id: `p${++uid}` })))
   const [sel, setSel] = useState<string | null>(null)
   const [drag, setDrag] = useState<{ sq: string; x: number; y: number } | null>(null)
@@ -60,6 +64,7 @@ export default function Board({ fen, flip = false, highlights = [], arrows = [],
 
   useEffect(() => { setPieces((prev) => reconcile(prev, placement(fen))); setSel(null) }, [fen])
 
+  useEffect(() => { onSelect?.(sel) }, [sel]) // eslint-disable-line react-hooks/exhaustive-deps
   const targets = useMemo(() => (sel && legalFor ? legalFor(sel) : []), [sel, legalFor])
   const pieceAt = (sq: string) => pieces.find((p) => p.sq === sq)
 
@@ -160,7 +165,7 @@ export default function Board({ fen, flip = false, highlights = [], arrows = [],
             : { transform: `translate(${x * 100}%, ${y * 100}%)` }
           return <img key={p.id} className="pc" src={`/pieces/${p.color}${p.type.toUpperCase()}.svg`} alt="" draggable={false} style={st} />
         })}
-        {targets.map((sq) => <div key={`t${sq}`} className={`hl dot ${pieceAt(sq) ? 'cap' : ''}`} style={cell(sq)} />)}
+        {targets.map((sq) => <div key={`t${sq}`} className={`hl dot ${pieceAt(sq) ? 'cap' : ''} ${targetTones?.[sq] ? 'toned' : ''}`} style={{ ...cell(sq), ['--t' as string]: targetTones?.[sq] ? TONE[targetTones[sq]] : undefined }} />)}
         {arrows.length > 0 && (
           <svg className="arrows" viewBox="0 0 800 800" aria-hidden>
             <defs>
@@ -174,7 +179,7 @@ export default function Board({ fen, flip = false, highlights = [], arrows = [],
               const cx1 = x1 * 100 + 50, cy1 = y1 * 100 + 50, cx2 = x2 * 100 + 50, cy2 = y2 * 100 + 50
               const len = Math.hypot(cx2 - cx1, cy2 - cy1)
               const k = (len - 34) / len
-              return <line key={i} x1={cx1} y1={cy1} x2={cx1 + (cx2 - cx1) * k} y2={cy1 + (cy2 - cy1) * k} stroke={TONE[a.tone ?? 'key']} strokeWidth="17" strokeLinecap="round" opacity=".82" markerEnd={`url(#ah-${a.tone ?? 'key'})`} />
+              return <line key={i} x1={cx1} y1={cy1} x2={cx1 + (cx2 - cx1) * k} y2={cy1 + (cy2 - cy1) * k} stroke={TONE[a.tone ?? 'key']} strokeWidth="17" strokeLinecap="round" opacity={a.faint ? 0.5 : 0.82} markerEnd={`url(#ah-${a.tone ?? 'key'})`} />
             })}
           </svg>
         )}

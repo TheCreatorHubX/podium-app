@@ -46,6 +46,9 @@ export interface ChessState {
   games: { played: number; won: number; drawn: number; lost: number }
   /** Where they said they are when they joined the chess wing. */
   level: 'new' | 'casual' | 'rated' | null
+  /** Podium rating from rated games against Ayọ̀. null until the first one. */
+  elo: number | null
+  eloGames: number
 }
 
 export type Wing = 'stage' | 'chess' | 'reading'
@@ -118,7 +121,7 @@ const initial: PodiumState = {
   takes: [],
   cues: freshCues(),
   personalBests: { fewestFillersPerMin: null, longestTakeSecs: 0 },
-  chess: { introSeen: false, startRating: null, goal: 0, ratings: [], spotterBest: 0, spotterRuns: 0, daily: {}, games: { played: 0, won: 0, drawn: 0, lost: 0 }, level: null },
+  chess: { introSeen: false, startRating: null, goal: 0, ratings: [], spotterBest: 0, spotterRuns: 0, daily: {}, games: { played: 0, won: 0, drawn: 0, lost: 0 }, level: null, elo: null, eloGames: 0 },
   reading: initialReading,
   focus: 'stage',
 }

@@ -33,7 +33,7 @@ function within<T>(p: Promise<T>, ms: number): Promise<T | null> {
   return Promise.race([p, new Promise<null>((r) => setTimeout(() => r(null), ms))])
 }
 
-export function analyse(fen: string, opts: { depth?: number; multipv?: number; skill?: number; movetime?: number } = {}): Promise<Line[]> {
+export function analyse(fen: string, opts: { depth?: number; multipv?: number; skill?: number; movetime?: number; searchmoves?: string[] } = {}): Promise<Line[]> {
   const run = async () => {
     if (broken) throw new Error('engine unavailable')
     if ((await within(boot(), 10000)) === null) { broken = true; throw new Error('engine did not start') }
@@ -62,7 +62,7 @@ export function analyse(fen: string, opts: { depth?: number; multipv?: number; s
         }
       }
       w.postMessage(`position fen ${fen}`)
-      w.postMessage(`go depth ${opts.depth ?? 12} movetime ${opts.movetime ?? 1500}`)
+      w.postMessage(`go depth ${opts.depth ?? 12} movetime ${opts.movetime ?? 1500}${opts.searchmoves?.length ? ` searchmoves ${opts.searchmoves.join(' ')}` : ''}`)
     })
   }
   const p = chain.then(run, run)
@@ -70,15 +70,15 @@ export function analyse(fen: string, opts: { depth?: number; multipv?: number; s
   return p
 }
 
-export interface Level { id: number; name: string; about: string; depth: number; multipv: number; slack: number; blunder: number }
+export interface Level { id: number; name: string; about: string; rating: number; depth: number; multipv: number; slack: number; blunder: number }
 
 /** Five opponents. Weaker ones pick among near-best moves and sometimes slip, like a human at that level. */
 export const LEVELS: Level[] = [
-  { id: 0, name: 'Pawn', about: 'Brand new to chess', depth: 2, multipv: 8, slack: 400, blunder: 0.25 },
-  { id: 1, name: 'Knight', about: 'Knows the moves, still learning', depth: 4, multipv: 6, slack: 180, blunder: 0.12 },
-  { id: 2, name: 'Bishop', about: 'Club player, around 1000', depth: 6, multipv: 4, slack: 80, blunder: 0.05 },
-  { id: 3, name: 'Rook', about: 'Strong club player', depth: 10, multipv: 3, slack: 30, blunder: 0 },
-  { id: 4, name: 'Queen', about: 'Very strong. Good luck', depth: 16, multipv: 1, slack: 0, blunder: 0 },
+  { id: 0, name: 'Pawn', rating: 400, about: 'Brand new to chess', depth: 2, multipv: 8, slack: 400, blunder: 0.25 },
+  { id: 1, name: 'Knight', rating: 800, about: 'Knows the moves, still learning', depth: 4, multipv: 6, slack: 180, blunder: 0.12 },
+  { id: 2, name: 'Bishop', rating: 1100, about: 'Solid club player', depth: 6, multipv: 4, slack: 80, blunder: 0.05 },
+  { id: 3, name: 'Rook', rating: 1500, about: 'Strong club player', depth: 10, multipv: 3, slack: 30, blunder: 0 },
+  { id: 4, name: 'Queen', rating: 2000, about: 'Very strong. Good luck', depth: 16, multipv: 1, slack: 0, blunder: 0 },
 ]
 
 /** A quick move without the engine: mate if possible, else the biggest safe-looking capture, else any move. */
@@ -100,4 +100,10 @@ export async function engineMove(fen: string, level: Level): Promise<string | nu
   const best = score(lines[0])
   const ok = lines.filter((l) => best - score(l) <= level.slack)
   return ok[Math.floor(Math.random() * ok.length)].uci
+}
+
+/** Elo, as chess sites use it: beating a stronger opponent gains more than beating a weaker one. */
+export function eloChange(me: number, opp: number, score: 0 | 0.5 | 1, k: number): number {
+  const expected = 1 / (1 + 10 ** ((opp - me) / 400))
+  return Math.round(k * (score - expected))
 }

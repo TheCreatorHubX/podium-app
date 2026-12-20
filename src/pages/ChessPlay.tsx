@@ -5,14 +5,15 @@ import { Character } from '../components/Characters'
 import Confetti from '../components/Confetti'
 import Board, { type Arrow, type Highlight } from '../chess/Board'
 import { Chess, type Color } from '../chess/engine'
-import { analyse, engineMove, LEVELS, score, type Line } from '../chess/stockfish'
+import { analyse, eloChange, engineMove, LEVELS, score, type Line } from '../chess/stockfish'
+import type { Tone } from '../chess/Board'
 import { spotStructure } from '../chess/structures'
 import { listGames, saveGame, words } from '../chess/games'
 import { useStore } from '../lib/store'
 import { track } from '../lib/cloud'
 import * as sfx from '../lib/sound'
 
-type Mode = 'solo' | 'wheels'
+type Mode = 'solo' | 'guided' | 'wheels'
 interface Saved { mode: Mode; level: number; color: Color; moves: string[]; fen: string; clock?: { w: number; b: number } }
 const START_MS = 10 * 60 * 1000
 const fmt = (ms: number) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}` }
@@ -68,8 +69,9 @@ export default function ChessPlay() {
 
       <div className="eyebrow" style={{ marginTop: 4 }}>How to play</div>
       {([
-        ['wheels', 'With training wheels', 'I show you my three best ideas on the board before each move, and grade every move you make.'],
-        ['solo', 'On my own', 'Just you and the board. No help until the game ends.'],
+        ['wheels', 'With training wheels', 'I show you my three best ideas before each move and grade every move. Practice only: your rating does not change.'],
+        ['guided', 'Guided', 'You choose the piece. Tap it and its moves light up green, amber or red by how good they are. Rated at half weight.'],
+        ['solo', 'On my own', 'Just you and the board. No help until the game ends. Fully rated.'],
       ] as const).map(([id, title, sub]) => (
         <button key={id} className={`option ${setup.mode === id ? 'selected' : ''}`} onClick={() => setSetup({ ...setup, mode: id })} style={{ textAlign: 'left' }}>
           <div style={{ fontWeight: 800 }}>{title}</div>
@@ -81,7 +83,7 @@ export default function ChessPlay() {
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
         {LEVELS.map((l) => (
           <button key={l.id} className={`option ${setup.level === l.id ? 'selected' : ''}`} onClick={() => setSetup({ ...setup, level: l.id })} style={{ textAlign: 'left', padding: '12px 14px', gridColumn: l.id === 4 ? 'span 2' : undefined }}>
-            <div style={{ fontWeight: 800 }}>{l.name}</div>
+            <div style={{ fontWeight: 800 }}>{l.name} <span className="small muted" style={{ fontWeight: 600 }}>· {l.rating}</span></div>
             <div className="small muted" style={{ fontWeight: 500 }}>{l.about}</div>
           </button>
         ))}
@@ -103,9 +105,14 @@ export default function ChessPlay() {
 }
 
 function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: () => void; onNew: () => void; onReview: (id: string) => void }) {
-  const { practice, update } = useStore()
+  const { state, practice, update } = useStore()
   const level = LEVELS[initial.level]
   const wheels = initial.mode === 'wheels'
+  const guided = initial.mode === 'guided'
+  const assisted = wheels || guided
+  /** Looking back through the game: how many moves to show (null = the live position). */
+  const [view, setView] = useState<number | null>(null)
+  const [tones, setTones] = useState<{ sq: string; map: Record<string, Tone>; note: string } | null>(null)
   const me = initial.color
   const game = useRef<Chess>(null as unknown as Chess)
   if (!game.current) { const c = new Chess(); initial.moves.forEach((m) => c.move(m)); game.current = c }
@@ -116,7 +123,7 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
   const [showIdeas, setShowIdeas] = useState(true)
   const [grade, setGrade] = useState<{ label: string; tone: string; better?: string } | null>(null)
   const [evalCp, setEvalCp] = useState<number | null>(null) // from my side
-  const [over, setOver] = useState<null | { result: 'won' | 'lost' | 'drawn'; why: string; xp: number; id: string }>(null)
+  const [over, setOver] = useState<null | { result: 'won' | 'lost' | 'drawn'; why: string; xp: number; id: string; elo?: { before: number; change: number } }>(null)
   const [confirmResign, setConfirmResign] = useState(false)
   const alive = useRef(true)
   // Ten minutes each. The clock of the side to move runs; it pauses while you are away from the game.
@@ -148,17 +155,26 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
     save(null)
     const id = `g${Date.now().toString(36)}`
     const st = spotStructure(c.fen())
-    if (c.history().length >= 2) saveGame({ id, at: Date.now(), mode: initial.mode, level: initial.level, color: me, result, why, moves: c.history(), structure: st?.title })
-    setOver({ result, why, xp, id })
-    setIdeas(null)
+    // Rated: On my own fully, Guided at half weight, Training wheels not at all. Games of under 4 moves don't count.
+    let elo: { before: number; change: number } | undefined
+    if (!wheels && c.history().length >= 4) {
+      const ch = state.chess
+      const before = ch.elo ?? (ch.level === 'new' ? 400 : ch.level === 'rated' && ch.startRating ? Math.max(400, Math.min(2000, ch.startRating)) : 800)
+      const k = (ch.eloGames < 20 ? 40 : 20) * (guided ? 0.5 : 1)
+      elo = { before, change: eloChange(before, level.rating, result === 'won' ? 1 : result === 'drawn' ? 0.5 : 0, k) }
+    }
+    if (c.history().length >= 2) saveGame({ id, at: Date.now(), mode: initial.mode, level: initial.level, color: me, result, why, moves: c.history(), structure: st?.title, elo })
+    setOver({ result, why, xp, id, elo })
+    setIdeas(null); setTones(null)
     const bump = (s: Parameters<NonNullable<Parameters<typeof practice>[1]>>[0]) => {
       const g = s.chess.games
-      return { ...s, chess: { ...s.chess, games: { played: g.played + 1, won: g.won + (result === 'won' ? 1 : 0), drawn: g.drawn + (result === 'drawn' ? 1 : 0), lost: g.lost + (result === 'lost' ? 1 : 0) } } }
+      const rated = elo ? { elo: elo.before + elo.change, eloGames: s.chess.eloGames + 1 } : {}
+      return { ...s, chess: { ...s.chess, ...rated, games: { played: g.played + 1, won: g.won + (result === 'won' ? 1 : 0), drawn: g.drawn + (result === 'drawn' ? 1 : 0), lost: g.lost + (result === 'lost' ? 1 : 0) } } }
     }
     if (xp > 0) practice(xp, bump); else update(bump)
     track('game_finished', { result, why, mode: initial.mode, level: initial.level, moves: c.history().length })
     if (result === 'won') setTimeout(sfx.fanfare, 300); else if (result === 'lost') setTimeout(sfx.deflate, 200)
-  }, [initial.level, initial.mode, level.id, practice, update, wheels, me])
+  }, [initial.level, initial.mode, level.id, level.rating, practice, update, wheels, guided, me, state.chess])
 
   const checkEnd = useCallback((): boolean => {
     const c = game.current
@@ -173,14 +189,14 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
 
   /** My turn: in training-wheels mode, fetch Ayọ̀'s three best ideas. */
   const think = useCallback(async () => {
-    if (!wheels) return
+    if (!assisted) return
     const f = game.current.fen()
     let lines: Line[] = []
-    try { lines = await analyse(f, { depth: 12, multipv: 3, movetime: 1200 }) } catch { return }
+    try { lines = await analyse(f, { depth: 12, multipv: wheels ? 3 : 1, movetime: wheels ? 1200 : 800 }) } catch { return }
     if (!alive.current || game.current.fen() !== f) return
     setIdeas(lines)
     if (lines[0]) setEvalCp(pov(lines[0]))
-  }, [wheels])
+  }, [assisted, wheels])
 
   const reply = useCallback(async () => {
     setThinking(true)
@@ -236,10 +252,11 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
     setFen(c.fen())
     setLast([m.from, m.to])
     setIdeas(null)
+    setTones(null)
     setGrade(null)
     persist()
     if (checkEnd()) return
-    if (wheels && best?.length) {
+    if (assisted && best?.length) {
       setThinking(true)
       let after: Line[] = []
       try { after = await analyse(c.fen(), { depth: 10, multipv: 1, movetime: 500 }) } catch { after = [] }
@@ -269,7 +286,46 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
     think()
   }
 
+  /** Guided: when you pick up a piece, grade each of its moves against the best move on the board. */
+  const onSelect = async (sq: string | null) => {
+    if (!guided || !sq) { setTones(null); return }
+    const g = game.current
+    if (g.turn() !== me || thinking || over) return
+    const f = g.fen()
+    const mine = g.moves({ square: sq as never, verbose: true })
+    if (!mine.length) { setTones(null); return }
+    setTones({ sq, map: {}, note: 'Ayọ̀ is looking at this piece…' })
+    let lines: Line[] = []
+    try { lines = await analyse(f, { depth: 10, multipv: mine.length, movetime: 700, searchmoves: mine.map((m) => m.from + m.to + (m.promotion ?? '')) }) } catch { setTones(null); return }
+    if (!alive.current || game.current.fen() !== f) return
+    const top = ideas?.[0] ? pov(ideas[0]) : lines[0] ? pov(lines[0]) : 0
+    const map: Record<string, Tone> = {}
+    for (const l of lines) {
+      const loss = top - pov(l)
+      map[l.uci.slice(2, 4)] = loss <= 40 ? 'good' : loss <= 150 ? 'key' : 'bad'
+    }
+    const bestHere = lines[0] ? top - pov(lines[0]) : 999
+    const note = bestHere <= 40 ? 'Green moves are strong. Amber is playable. Red loses something.'
+      : bestHere <= 150 ? 'This piece has no great move. Something else on the board is better.'
+      : 'Careful: every move with this piece costs you. Look at another piece.'
+    setTones((t) => (t && t.sq === sq ? { sq, map, note } : t))
+  }
+
   const c = useMemo(() => new Chess(fen), [fen])
+  // Every position so far, for the back/forward arrows. Rebuilt when the live position changes.
+  const past = useMemo(() => {
+    const r = new Chess(); const fens = [r.fen()]; const lm: ([string, string] | null)[] = [null]
+    for (const m of game.current.history()) { const x = r.move(m); fens.push(r.fen()); lm.push([x.from, x.to]) }
+    return { fens, lm }
+  }, [fen]) // eslint-disable-line react-hooks/exhaustive-deps
+  const viewing = view !== null && view < past.fens.length - 1
+  const step = (d: number) => {
+    const end = past.fens.length - 1
+    const cur = view ?? end
+    const next = Math.max(0, Math.min(end, cur + d))
+    setView(next >= end ? null : next)
+    if (next !== cur) sfx.pieceMove()
+  }
   const plies = (Number(fen.split(' ')[5]) - 1) * 2 + (fen.split(' ')[1] === 'b' ? 1 : 0)
   const myTurn = c.turn() === me && !over
   const highlights: Highlight[] = []
@@ -299,25 +355,48 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
         <Clock side={me === 'w' ? 'b' : 'w'} />
       </div>
 
-      {wheels && (
+      {assisted && (
         <div className="eval-bar" aria-label="Who is better">
           <div style={{ width: `${bar * 100}%` }} />
           <span>{evalCp === null ? 'Even' : Math.abs(evalCp) >= 1500 ? (evalCp > 0 ? 'You can force mate' : 'Ayọ̀ can force mate') : Math.abs(evalCp) < 40 ? 'About even' : evalCp > 0 ? `You are ahead by ${(evalCp / 100).toFixed(1)} pawns` : `Ayọ̀ is ahead by ${(-evalCp / 100).toFixed(1)} pawns`}</span>
         </div>
       )}
 
-      <Board fen={fen} flip={me === 'b'} movable={myTurn && !thinking ? me : null} legalFor={legalFor} onMove={onMove} lastMove={last} highlights={highlights} arrows={arrows} />
+      <Board fen={viewing ? past.fens[view!] : fen} flip={me === 'b'} movable={myTurn && !thinking && !viewing ? me : null} legalFor={legalFor} onMove={onMove} lastMove={viewing ? past.lm[view!] : last} highlights={viewing ? [] : highlights} arrows={viewing ? [] : arrows} onSelect={guided ? onSelect : undefined} targetTones={tones?.map} />
+
+      <div className="game-nav">
+        <button className="btn ghost" aria-label="Start of the game" onClick={() => { setView(0); sfx.pieceMove() }} disabled={past.fens.length < 2 || view === 0}>⏮</button>
+        <button className="btn ghost" aria-label="One move back" onClick={() => step(-1)} disabled={past.fens.length < 2 || view === 0}>◀</button>
+        <span className="small" style={{ flex: 1, textAlign: 'center', fontWeight: 700, color: viewing ? 'var(--amber)' : 'var(--text-4)' }}>
+          {viewing ? `Looking back · move ${Math.ceil(view! / 2)} of ${Math.ceil((past.fens.length - 1) / 2)}` : `Move ${Math.max(1, Math.ceil((past.fens.length - 1) / 2))}`}
+        </span>
+        <button className="btn ghost" aria-label="One move forward" onClick={() => step(1)} disabled={!viewing}>▶</button>
+        <button className="btn ghost" aria-label="Back to the live game" onClick={() => setView(null)} disabled={!viewing} style={viewing ? { borderColor: 'var(--amber)', color: 'var(--amber)' } : undefined}>⏭</button>
+      </div>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-        <span className="small muted">{wheels ? 'Training wheels' : 'On my own'} · {me === 'w' ? 'You are White' : 'You are Black'}</span>
+        <span className="small muted">{wheels ? 'Training wheels' : guided ? 'Guided' : 'On my own'} · {me === 'w' ? 'You are White' : 'You are Black'}</span>
         <Clock side={me} />
       </div>
 
-      {structure && (wheels || over) && (
+      {structure && (assisted || over) && (
         <div className="card" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 4, borderColor: 'rgba(251,176,0,.35)' }}>
           <div className="eyebrow">Ayọ̀ spots a structure from the book</div>
           <div style={{ fontWeight: 800 }}>{structure.title} <span className="small muted" style={{ fontWeight: 500 }}>· {structure.summary}</span></div>
           {over && structure.lessonId && <a className="small" href={`/lesson/${structure.lessonId}`}>Study this structure</a>}
+        </div>
+      )}
+
+      {guided && !over && (
+        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 6, padding: 14 }}>
+          {grade && (
+            <div style={{ display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' }}>
+              <span style={{ fontWeight: 900, color: grade.tone }}>{grade.label}</span>
+              {grade.better && <span className="small muted">Better was: {grade.better}</span>}
+            </div>
+          )}
+          <div className="eyebrow">Guided</div>
+          <div className="small" style={{ color: 'var(--text-2)' }}>{!myTurn || thinking ? 'Waiting for Ayọ̀’s move…' : tones ? tones.note : 'Pick a piece you want to move. Its moves will light up green, amber or red.'}</div>
         </div>
       )}
 
@@ -369,6 +448,9 @@ function Game({ initial, onExit, onNew, onReview }: { initial: Saved; onExit: ()
           {over.result === 'won' && <Confetti count={60} />}
           <div className="display" style={{ fontSize: 28, color: over.result === 'lost' ? '#ff8a8c' : 'var(--teal)' }}>{over.result === 'won' ? 'You won!' : over.result === 'drawn' ? 'A draw' : 'Ayọ̀ wins this one'}</div>
           <p style={{ margin: 0, color: 'var(--text-2)' }}>{over.why}.{over.xp ? ` +${over.xp} XP` : ' Play at least 8 moves to earn XP.'}</p>
+          {over.elo
+            ? <div style={{ fontWeight: 800 }}>Podium rating {over.elo.before + over.elo.change} <span style={{ color: over.elo.change >= 0 ? 'var(--teal)' : '#ff8a8c' }}>({over.elo.change >= 0 ? '+' : ''}{over.elo.change})</span></div>
+            : <div className="small muted">{wheels ? 'Training-wheels games are practice and don’t change your rating.' : 'Too short to be rated.'}</div>}
           {game.current.history().length >= 2 && <button className="btn" onClick={() => onReview(over.id)}>Review this game with Ayọ̀</button>}
           <button className="btn teal" onClick={onNew}>Play again</button>
           <button className="btn ghost" onClick={onExit}>Back to the Board Room</button>

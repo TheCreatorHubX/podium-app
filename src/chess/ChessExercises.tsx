@@ -197,8 +197,8 @@ export function CMoveEx({ ex, onResult, locked }: Props<'c-move'>) {
       <Board
         fen={fen}
         flip={ex.pos.flip ?? user === 'b'}
-        highlights={marksOf(ex.pos)}
-        arrows={shown ? [{ ...shown, tone: 'good' }] : []}
+        highlights={fen === start ? marksOf(ex.pos) : []}
+        arrows={shown ? [{ ...shown, tone: 'good' }] : fen === start ? arrowsOf(ex.pos).map((a) => ({ ...a, faint: true })) : []}
         lastMove={last}
         movable={over || locked ? null : user}
         legalFor={legalFor}
