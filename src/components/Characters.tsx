@@ -1,7 +1,7 @@
 // Original Podium cast. Concept art v0.1: simple SVG so they can be animated later.
 import type { CSSProperties } from 'react'
 
-export type CharacterId = 'orato' | 'echo' | 'adaeze' | 'compere' | 'kemi' | 'lawrence' | 'zara' | 'heckle'
+export type CharacterId = 'orato' | 'echo' | 'adaeze' | 'compere' | 'kemi' | 'lawrence' | 'zara' | 'heckle' | 'ayo'
 
 export const CHARACTER_NAMES: Record<CharacterId, string> = {
   orato: 'Ọ́ratọ̀',
@@ -12,6 +12,7 @@ export const CHARACTER_NAMES: Record<CharacterId, string> = {
   lawrence: 'Mr. Lawrence Esq.',
   zara: 'Zara',
   heckle: 'Uncle Heckle',
+  ayo: 'Ayọ̀ the Knight',
 }
 
 const ART: Record<CharacterId, string> = {
@@ -75,6 +76,18 @@ const ART: Record<CharacterId, string> = {
 <ellipse cx="100" cy="122" rx="16" ry="9" fill="#C9A98F"/><path d="M92 124 h16" stroke="#3a1414" stroke-width="3"/>
 <path d="M86 140 L100 186 L114 140Z" fill="#BFA98F" stroke="#6b5a45" stroke-width="3"/>
 <rect x="138" y="140" width="28" height="44" rx="6" fill="#1A0707" stroke="#2EC4B6" stroke-width="3"/>`,
+  ayo: `<path d="M106 32 L112 10 L122 36Z" fill="#F3E4C8" stroke="#A86A00" stroke-width="5" stroke-linejoin="round"/>
+<path d="M80 166 C80 142 86 130 92 120 C78 124 60 124 49 114 C40 105 44 92 55 84 L86 54 C90 42 98 32 108 26 L116 40 C136 46 150 72 148 106 C146 134 142 152 140 166 Z" fill="#F3E4C8" stroke="#A86A00" stroke-width="5" stroke-linejoin="round"/>
+<path d="M116 40 C136 46 150 72 148 106 C146 134 142 152 140 166 L128 166 C132 142 136 112 132 86 C128 66 120 52 110 46Z" fill="#9b3b32"/>
+<path d="M90 50 C94 32 118 26 128 40 L124 52 C114 44 102 46 92 56Z" fill="#6C0000" stroke="#FBB000" stroke-width="3" stroke-linejoin="round"/>
+<path d="M98 44 L120 38" stroke="#FBB000" stroke-width="3" stroke-linecap="round"/>
+<circle cx="93" cy="76" r="10" fill="#2a0606"/><circle cx="96.5" cy="72.5" r="3.5" fill="#fff"/>
+<path d="M82 62 q10 -6 20 0" stroke="#6b2a10" stroke-width="4" fill="none" stroke-linecap="round"/>
+<circle cx="56" cy="98" r="4" fill="#9b3b32"/>
+<path d="M58 108 q12 8 26 1" stroke="#6C0000" stroke-width="4" fill="none" stroke-linecap="round"/>
+<circle cx="106" cy="96" r="8" fill="#E3262A" opacity="0.32"/>
+<rect x="50" y="164" width="104" height="24" rx="9" fill="#6C0000" stroke="#FBB000" stroke-width="4"/>
+<path d="M64 176 h76" stroke="#FBB000" stroke-width="3" stroke-dasharray="6 6"/>`,
 }
 
 export function Character({ id, size = 120, mood, style, className }: { id: CharacterId; size?: number; mood?: 'cheer' | 'sad'; style?: CSSProperties; className?: string }) {

@@ -10,13 +10,17 @@ import Mirror from './pages/Mirror'
 import Cues from './pages/Cues'
 import Me from './pages/Me'
 import Admin from './pages/Admin'
+import ChessHome from './pages/ChessHome'
+import ChessDaily from './pages/ChessDaily'
+import ChessLab from './pages/ChessLab'
 import CloudSync from './components/CloudSync'
-import { CuesIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
+import { CuesIcon, KnightIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
 
 function TabBar() {
   return (
-    <nav className="tabbar" aria-label="Main">
+    <nav className="tabbar five" aria-label="Main">
       <NavLink to="/" end><StageIcon />Stage</NavLink>
+      <NavLink to="/chess" end><KnightIcon />Board</NavLink>
       <NavLink to="/mirror"><MirrorIcon />Mirror</NavLink>
       <NavLink to="/cues"><CuesIcon />Cues</NavLink>
       <NavLink to="/me"><MeIcon />Me</NavLink>
@@ -38,7 +42,7 @@ function Shell() {
   const { state } = useStore()
   const loc = useLocation()
   if (!state.onboarded && loc.pathname !== '/welcome' && loc.pathname !== '/admin') return <Navigate to="/welcome" replace />
-  const showTabs = ['/', '/mirror', '/cues', '/me'].includes(loc.pathname)
+  const showTabs = ['/', '/chess', '/mirror', '/cues', '/me'].includes(loc.pathname)
   return (
     <div className="app">
       <Routes>
@@ -50,6 +54,9 @@ function Shell() {
         <Route path="/cues" element={<Cues />} />
         <Route path="/me" element={<Me />} />
         <Route path="/admin" element={<Admin />} />
+        <Route path="/chess" element={<ChessHome />} />
+        <Route path="/chess/daily" element={<ChessDaily />} />
+        <Route path="/chess/lab" element={<ChessLab />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {showTabs && <TabBar />}

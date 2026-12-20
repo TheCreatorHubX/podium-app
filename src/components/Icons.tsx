@@ -42,3 +42,6 @@ export const MeIcon = ({ color = 'currentColor' }) => (
 export const ChestIcon = ({ size = 40, open = false }) => (
   <svg width={size} height={size} viewBox="0 0 40 40" aria-hidden="true"><rect x="5" y={open ? 18 : 16} width="30" height="18" rx="3" fill="#6C0000" stroke="#FBB000" strokeWidth="2" /><path d={open ? 'M5 16 L9 6 H31 L35 16Z' : 'M5 16 Q20 4 35 16Z'} fill="#C41E22" stroke="#FBB000" strokeWidth="2" /><rect x="17" y="20" width="6" height="7" rx="1" fill="#FBB000" /></svg>
 )
+export const KnightIcon = ({ color = 'currentColor' }) => (
+  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M7 21h11M8.5 18.5h8c0-3-.6-5.4-1.6-7.6-.9-2-1-3.6-.4-5.2-2.4.2-4.6 1.6-6 3.7L6 10.2c-.6.4-.8 1.1-.5 1.7l.4.8c.3.6 1 .8 1.6.5l1.8-.9c.2 1.6-.4 3.2-.8 6.2Z" stroke={color} strokeWidth="2" strokeLinejoin="round" /><circle cx="11.4" cy="8.6" r="1" fill={color} /></svg>
+)

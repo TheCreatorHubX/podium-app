@@ -1,4 +1,4 @@
-import { Fragment } from 'react'
+import { Fragment, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/TopBar'
 import { ACTS, ACT_TITLES } from '../content'
@@ -10,9 +10,10 @@ import { CheckIcon, LockIcon, MirrorIcon, PillarIcon, StarIcon } from '../compon
 const OFFSETS = [0, 56, 84, 56, 0, -56, -84, -56]
 
 export default function Home() {
-  const { state } = useStore()
+  const { state, update } = useStore()
   const nav = useNavigate()
   const admin = isAdmin()
+  useEffect(() => { if (state.focus !== 'stage') update((s) => ({ ...s, focus: 'stage' })) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const all = ACTS.flatMap((act) => act.scenes.flatMap((sc) => sc.lessons.map((l) => ({ act, scene: sc, lesson: l }))))
   const firstOpen = all.findIndex(({ lesson }) => !state.lessons[lesson.id])

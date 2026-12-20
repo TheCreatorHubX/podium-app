@@ -274,3 +274,30 @@ export function deflate() {
 
 /** Kept for older calls. */
 export const chime = unlock
+
+/* ---------- Chess wing ---------- */
+
+/** A piece set down on a wooden board. */
+export function pieceMove() {
+  noise(0.05, { vol: 0.22, freq: 900, q: 1.4, verb: false })
+  tone(NOTE(-12), { type: 'sine', vol: 0.12, decay: 0.07, verb: false })
+  haptic(10)
+}
+
+/** A capture: two pieces knock together. */
+export function pieceCapture() {
+  noise(0.05, { vol: 0.25, freq: 1400, q: 1.2, verb: false })
+  noise(0.06, { vol: 0.2, freq: 700, q: 1.2, delay: 0.06, verb: false })
+  tone(NOTE(-10), { type: 'triangle', vol: 0.1, decay: 0.08, delay: 0.05, verb: false })
+  haptic([10, 30, 14])
+}
+
+/** Check: a short warning ping. */
+export function check() {
+  bell(NOTE(16), 0, 0.08, 0.35)
+}
+
+/** Structure Spotter tick-tock. */
+export function clockTick() {
+  tone(NOTE(24), { type: 'square', vol: 0.025, decay: 0.03, verb: false })
+}
