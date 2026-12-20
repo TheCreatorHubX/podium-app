@@ -15,13 +15,15 @@ export interface MoveReview {
 export interface GameRecord {
   id: string
   at: number
-  mode: 'solo' | 'wheels'
+  mode: 'solo' | 'guided' | 'wheels'
   level: number
   color: Color
   result: 'won' | 'lost' | 'drawn'
   why: string
   moves: string[]
   structure?: string
+  /** Rating change from this game, if it was rated. */
+  elo?: { before: number; change: number }
   review?: { moves: MoveReview[]; accuracy: number; evals: number[] }
 }
 
