@@ -71,7 +71,7 @@ function UserDetail({ p, onClose }: { p: Profile; onClose: () => void }) {
             <div className="eyebrow">Speech metrics</div>
             <table className="small" style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead><tr className="muted" style={{ textAlign: 'left' }}><th>When</th><th>Secs</th><th>WPM</th><th>Fillers</th><th>Clarity</th><th>Delivery</th></tr></thead>
-              <tbody>{takes.slice(0, 12).map((t) => <tr key={t.id}><td>{ago(t.created_at)}</td><td>{String(t.props.seconds)}</td><td>{String(t.props.wpm)}</td><td>{String(t.props.fillers)}</td><td>{String(t.props.clarity ?? '–')}</td><td>{String(t.props.delivery ?? '–')}</td></tr>)}</tbody>
+              <tbody>{takes.slice(0, 12).map((t) => <tr key={t.id}><td>{ago(t.created_at)}</td><td>{String(t.props.seconds)}</td><td>{String(t.props.wpm ?? '–')}</td><td>{String(t.props.fillers ?? '–')}</td><td>{String(t.props.clarity ?? '–')}</td><td>{String(t.props.delivery ?? '–')}</td></tr>)}</tbody>
             </table>
           </div>
         )}

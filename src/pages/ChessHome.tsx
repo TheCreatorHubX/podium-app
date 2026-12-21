@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/TopBar'
+import InstallCard from '../components/InstallCard'
 import { Character } from '../components/Characters'
 import { CheckIcon, LockIcon, StarIcon } from '../components/Icons'
 import Board from '../chess/Board'
@@ -95,6 +96,7 @@ export default function ChessHome() {
     <>
       <TopBar />
       <div className="screen" style={{ paddingTop: 6 }}>
+        <InstallCard dismissible />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Character id="ayo" size={74} />
           <div style={{ flex: 1 }}>
@@ -244,7 +246,7 @@ function RatingInline({ onSave }: { onSave: (n: number) => void }) {
   return (
     <div style={{ display: 'flex', gap: 10 }}>
       <input inputMode="numeric" value={v} onChange={(e) => setV(e.target.value.replace(/\D/g, ''))} aria-label="Your rating" placeholder="Optional"
-        style={{ flex: 1, height: 56, borderRadius: 16, border: '2px solid var(--line)', background: 'var(--stage-3)', color: 'var(--cream)', fontSize: 26, fontWeight: 800, textAlign: 'center', fontFamily: 'var(--display)' }} />
+        style={{ flex: 1, minWidth: 0, height: 56, borderRadius: 16, border: '2px solid var(--line)', background: 'var(--stage-3)', color: 'var(--cream)', fontSize: 26, fontWeight: 800, textAlign: 'center', fontFamily: 'var(--display)' }} />
       <button className="btn" style={{ width: 'auto' }} disabled={!(n >= 100 && n <= 3000)} onClick={() => onSave(n)}>Start</button>
     </div>
   )

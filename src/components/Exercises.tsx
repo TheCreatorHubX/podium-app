@@ -186,13 +186,13 @@ export function SpeakLineEx({ ex, onResult, locked }: Props<'speak-line'>) {
       {ex.tip && <p className="muted small" style={{ margin: 0, textAlign: 'center' }}>{ex.tip}</p>}
       <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12, marginTop: 8 }}>
         <MicButton live={rec.state === 'recording'} level={rec.level} onClick={() => (rec.state === 'recording' ? rec.stop() : rec.start())} />
-        <span className="muted small">{rec.state === 'recording' ? `Listening… ${fmtTime(rec.elapsed)}` : rec.state === 'done' ? 'Got it' : 'Tap to speak'}</span>
+        <span className="muted small">{rec.state === 'recording' ? `Listening… ${fmtTime(rec.elapsed)}` : rec.state === 'requesting' ? 'Getting ready…' : rec.state === 'done' ? 'Got it' : 'Tap to speak'}</span>
         {rec.liveText && rec.state === 'recording' && <p className="small" style={{ margin: 0, textAlign: 'center' }}>{rec.liveText}</p>}
         {rec.error && <p className="small" style={{ color: '#ff8a8c', textAlign: 'center', margin: 0 }}>{rec.error}</p>}
         {rec.state === 'done' && (!canTranscribe || !rec.take?.transcript.trim()) && !locked && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8, width: '100%' }}>
             {rec.take?.url && <audio controls src={rec.take.url} style={{ width: '100%' }} />}
-            <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{canTranscribe ? 'We couldn’t make out the words.' : 'This browser can’t transcribe.'} Listen back: did you say it clearly?</p>
+            <p className="small muted" style={{ margin: 0, textAlign: 'center' }}>{canTranscribe ? 'We couldn’t make out the words.' : 'This browser can’t transcribe.'} {rec.take?.url ? 'Listen back: did' : 'Did'} you say it clearly?</p>
             <button className="btn teal" onClick={() => onResult({ correct: true, speakSeconds: rec.take?.seconds })}>Yes, clearly</button>
             <button className="btn ghost" onClick={() => rec.reset()}>Try again</button>
           </div>
@@ -264,8 +264,8 @@ export function SpeakOpenEx({ ex, onResult, locked }: Props<'speak-open'>) {
           ) : <p className="muted small" style={{ margin: 0 }}>{transcriptionSupported() ? 'No words were picked up. Check your mic.' : 'Transcripts need Chrome, Edge or Safari.'}</p>}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 8 }}>
             <div className="metric"><b>{fmtTime(rec.take.seconds)}</b><span>spoken</span></div>
-            <div className="metric"><b>{m.wpm}</b><span>words/min</span></div>
-            <div className="metric"><b style={{ color: 'var(--amber)' }}>{m.fillers}</b><span>fillers</span></div>
+            <div className="metric"><b>{m.words ? m.wpm : '–'}</b><span>words/min</span></div>
+            <div className="metric"><b style={{ color: 'var(--amber)' }}>{m.words ? m.fillers : '–'}</b><span>fillers</span></div>
           </div>
           <div className="eyebrow">Check yourself</div>
           {ex.checklist.map((c, i) => (
@@ -276,7 +276,7 @@ export function SpeakOpenEx({ ex, onResult, locked }: Props<'speak-open'>) {
           ))}
           {!locked && (
             <>
-              <button className="btn" onClick={() => onResult({ correct: null, title: `${ticks.filter(Boolean).length} of ${ex.checklist.length} on your checklist`, detail: m.fillers ? `${m.fillers} filler${m.fillers > 1 ? 's' : ''} this time. Next take: close your mouth and pause instead.` : 'Zero fillers heard. Beautiful.', speakSeconds: rec.take!.seconds })}>Done</button>
+              <button className="btn" onClick={() => onResult({ correct: null, title: `${ticks.filter(Boolean).length} of ${ex.checklist.length} on your checklist`, detail: !m.words ? 'Good work getting up and speaking.' : m.fillers ? `${m.fillers} filler${m.fillers > 1 ? 's' : ''} this time. Next take: close your mouth and pause instead.` : 'Zero fillers heard. Beautiful.', speakSeconds: rec.take!.seconds })}>Done</button>
               <button className="link-btn" onClick={() => { rec.reset(); setPhase('ready') }}>Retake</button>
             </>
           )}
@@ -348,7 +348,7 @@ export function BreatheEx({ ex, onResult }: Props<'breathe'>) {
 
 /* ---------- Read a passage at a target pace ---------- */
 export function SpeakPaceEx({ ex, onResult, locked }: Props<'speak-pace'>) {
-  const rec = useRecorder({ video: false, maxSeconds: 40 })
+  const rec = useRecorder({ video: false, maxSeconds: 40, want: 'voice' })
   const [missed, setMissed] = useState(false)
   const words = ex.passage.split(/\s+/).length
   useEffect(() => {

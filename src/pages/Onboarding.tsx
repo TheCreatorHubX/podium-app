@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Character } from '../components/Characters'
 import { dayKey, useStore, type Wing } from '../lib/store'
+import InstallCard from '../components/InstallCard'
 import { unlock } from '../lib/sound'
 
 const GOALS = [
@@ -62,9 +63,10 @@ export default function Onboarding() {
 
       {step === 0 && (
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', gap: 18, textAlign: 'center' }}>
-          <Character id="orato" mood="cheer" size={200} className="bounce" />
+          <Character id="orato" mood="cheer" size={150} className="bounce" />
           <h1 className="display" style={{ fontSize: 44 }}>Welcome to the Podium</h1>
           <p style={{ margin: 0, color: 'var(--text-2)', fontSize: 16, lineHeight: 1.5 }}>I’m Ọ́ratọ̀. A few minutes a day, a streak to protect, and you get better at the thing you care about. Ready?</p>
+          <InstallCard starting />
         </div>
       )}
       {step === 1 && (

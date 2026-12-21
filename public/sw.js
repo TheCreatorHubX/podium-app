@@ -1,7 +1,7 @@
 // Podium service worker: lets the home-screen app open and run offline.
 // Pages: network first, fall back to the cached app shell.
 // Built files, pieces, icons, fonts: cache first (they never change in place).
-const CACHE = 'podium-v6'
+const CACHE = 'podium-v7'
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/favicon.svg', '/icons/apple-touch-icon.png',
   ...['K', 'Q', 'R', 'B', 'N', 'P'].flatMap((t) => ['w' + t, 'b' + t]).map((p) => `/pieces/${p}.svg`)]
 
