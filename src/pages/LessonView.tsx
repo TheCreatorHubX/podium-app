@@ -60,6 +60,7 @@ export default function LessonView() {
       const m = e.data as { podium?: number; t?: string; kv?: Record<string, string> }
       if (!m || m.podium !== 1) return
       if (m.t === 'act') lastAct.current = Date.now()
+      if (m.t === 'away') { setToast('That link points to another file, which isn’t part of this lesson.'); setTimeout(() => setToast(null), 3500) }
       if (m.t === 'saves' && m.kv && typeof m.kv === 'object') void storeSaves(id, m.kv)
     }
     window.addEventListener('message', on)
@@ -135,7 +136,7 @@ export default function LessonView() {
       )}
       {toast && (
         <div role="status" style={{ position: 'absolute', left: 12, right: 12, bottom: 'calc(16px + env(safe-area-inset-bottom))', padding: '12px 16px', borderRadius: 16, background: 'var(--stage-2)', border: '1px solid var(--amber)', color: 'var(--cream)', fontWeight: 700, fontSize: 14, textAlign: 'center', boxShadow: '0 10px 30px rgba(0,0,0,.45)', animation: 'rise .2s ease-out' }}>
-          🔥 {toast}
+          {toast.startsWith('That link') ? '' : '🔥 '}{toast}
         </div>
       )}
     </div>

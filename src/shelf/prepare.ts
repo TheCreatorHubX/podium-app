@@ -132,17 +132,25 @@ async function inlineFonts(css: string, base: string, size: () => number, grow: 
  * What runs first inside the lesson's frame:
  * - its own localStorage, kept per lesson by the app (a sealed frame has no storage of its own), so a
  *   lesson's saved answers and progress are still there next time;
+ * - links to a part of the same page (#section) stay inside the lesson. Left alone, they resolve against
+ *   the app's address and load the app into the frame, which shows as a blank dark page;
  * - a quiet "still reading" signal on scroll, tap and key, so only real reading time counts.
  */
-export function frameScript(saves: Record<string, string>) {
+export function frameScript(saves: Record<string, string>, base = true) {
   const data = JSON.stringify(saves).replace(/</g, '\\u003c')
-  return `<script>(function(){
+  // <base> keeps every other in-page address (scripts that set #hash, forms) inside the lesson too.
+  return `${base ? '<base href="about:srcdoc">' : ''}<script>(function(){
 var P=parent;function post(m){try{P.postMessage(Object.assign({podium:1},m),'*')}catch(e){}}
 function mk(init,persist){var d=Object.assign({},init),t=null;function save(){if(!persist)return;clearTimeout(t);t=setTimeout(function(){post({t:'saves',kv:d})},250)}
 var s={getItem:function(k){k=String(k);return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[String(k)]=String(v);save()},removeItem:function(k){delete d[String(k)];save()},clear:function(){d={};save()},key:function(i){return Object.keys(d)[i]||null}};
 Object.defineProperty(s,'length',{get:function(){return Object.keys(d).length}});return s}
 function put(name,s){try{window[name].getItem('x');return}catch(e){}try{Object.defineProperty(window,name,{configurable:true,get:function(){return s}})}catch(e){}}
 put('localStorage',mk(${data},true));put('sessionStorage',mk({},false));
+var H=history;['pushState','replaceState'].forEach(function(k){var f=H[k];H[k]=function(st,t,u){try{return f.call(H,st,t,u)}catch(e){try{return f.call(H,st,t)}catch(e2){}}}});
+document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href]');if(!a||e.defaultPrevented)return;var h=a.getAttribute('href')||'';
+if(!h)return;
+if(h.charAt(0)==='#'){e.preventDefault();if(h.length<2){scrollTo(0,0);return}try{location.hash=h}catch(x){}var id=h.slice(1);try{id=decodeURIComponent(id)}catch(x){}var el=document.getElementById(id)||document.getElementsByName(id)[0];if(el)el.scrollIntoView();return}
+if(/^(https?:|mailto:|tel:|blob:|data:|javascript:)/i.test(h)||a.target==='_blank')return;e.preventDefault();post({t:'away'})});
 var last=0;function act(){var n=Date.now();if(n-last>4000){last=n;post({t:'act'})}}
 ['scroll','wheel','pointerdown','touchstart','keydown','input'].forEach(function(e){window.addEventListener(e,act,{capture:true,passive:true})});
 })();</script>`
@@ -150,7 +158,7 @@ var last=0;function act(){var n=Date.now();if(n-last>4000){last=n;post({t:'act'}
 
 /** The lesson's HTML with the frame script put first in <head>, keeping the doctype in place. */
 export function withFrameScript(html: string, saves: Record<string, string>) {
-  const s = frameScript(saves)
+  const s = frameScript(saves, !/<base\b/i.test(html))
   const head = /<head\b[^>]*>/i.exec(html)
   if (head) return html.slice(0, head.index + head[0].length) + s + html.slice(head.index + head[0].length)
   const root = /<html\b[^>]*>/i.exec(html)
