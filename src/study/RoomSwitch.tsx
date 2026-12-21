@@ -1,12 +1,17 @@
 import { useNavigate } from 'react-router-dom'
 
-/** Books (novels and non-fiction, read for pleasure) or Study (course materials, read for exams). */
-export default function RoomSwitch({ on }: { on: 'books' | 'study' }) {
+const ROOMS = [
+  { id: 'books', label: 'Books', to: '/reading' },
+  { id: 'study', label: 'Study', to: '/study' },
+  { id: 'lessons', label: 'Lessons', to: '/lessons' },
+] as const
+
+/** Books (read for pleasure), Study (course materials for exams) or Lessons (HTML lessons added as files). */
+export default function RoomSwitch({ on }: { on: 'books' | 'study' | 'lessons' }) {
   const nav = useNavigate()
   return (
-    <div className="tabs" role="tablist" aria-label="Reading Room" style={{ gridTemplateColumns: '1fr 1fr' }}>
-      <button role="tab" aria-selected={on === 'books'} onClick={() => on !== 'books' && nav('/reading')}>Books</button>
-      <button role="tab" aria-selected={on === 'study'} onClick={() => on !== 'study' && nav('/study')}>Study</button>
+    <div className="tabs" role="tablist" aria-label="Reading Room" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
+      {ROOMS.map((r) => <button key={r.id} role="tab" aria-selected={on === r.id} onClick={() => on !== r.id && nav(r.to)}>{r.label}</button>)}
     </div>
   )
 }
