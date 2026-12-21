@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { mergeReading } from '../reading/cloud'
+import { mergeReading, mergeStudy } from '../reading/cloud'
 import { cloudEnabled, getUser, pullState, saveAccount, signIn, signOut } from '../lib/cloud'
 import { useStore, type PodiumState } from '../lib/store'
 
@@ -27,7 +27,7 @@ export default function Account() {
       } else {
         await signIn(form.email.trim(), form.password)
         const cloud = await pullState()
-        if (cloud && typeof cloud === 'object') update((local) => { const c = cloud as PodiumState; return { ...c, reading: mergeReading(local.reading, c.reading) } })
+        if (cloud && typeof cloud === 'object') update((local) => { const c = cloud as PodiumState; return { ...c, reading: mergeReading(local.reading, c.reading), study: mergeStudy(local.study, c.study) } })
         setEmail(form.email.trim()); setMsg('Signed in. Your progress is back.')
       }
       setMode('idle')

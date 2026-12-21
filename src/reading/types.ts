@@ -28,7 +28,7 @@ export interface Extracted {
   blocks: Block[]
   chapters: Chapter[]
   words: number
-  format: 'pdf' | 'epub' | 'docx' | 'txt'
+  format: 'pdf' | 'epub' | 'docx' | 'pptx' | 'txt'
 }
 
 export type BookStatus = 'reading' | 'next' | 'done' | 'shelved'

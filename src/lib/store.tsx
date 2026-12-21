@@ -54,6 +54,7 @@ export interface ChessState {
 export type Wing = 'stage' | 'chess' | 'reading'
 
 import type { ReadingState } from '../reading/types'
+import { initialStudy, type StudyState } from '../study/types'
 export const initialReading: ReadingState = { introSeen: false, pace: 10, books: [], review: [], secondsByDay: {}, wordsByDay: {}, reviewedDay: null, font: 19, serif: true }
 
 export interface PodiumState {
@@ -79,6 +80,7 @@ export interface PodiumState {
   personalBests: { fewestFillersPerMin: number | null; longestTakeSecs: number }
   chess: ChessState
   reading: ReadingState
+  study: StudyState
   focus: Wing
 }
 
@@ -123,6 +125,7 @@ const initial: PodiumState = {
   personalBests: { fewestFillersPerMin: null, longestTakeSecs: 0 },
   chess: { introSeen: false, startRating: null, goal: 0, ratings: [], spotterBest: 0, spotterRuns: 0, daily: {}, games: { played: 0, won: 0, drawn: 0, lost: 0 }, level: null, elo: null, eloGames: 0 },
   reading: initialReading,
+  study: initialStudy,
   focus: 'stage',
 }
 
@@ -131,7 +134,7 @@ function load(): PodiumState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return initial
     const saved = JSON.parse(raw)
-    return { ...initial, ...saved, chess: { ...initial.chess, ...(saved.chess ?? {}) }, reading: { ...initialReading, ...(saved.reading ?? {}) } }
+    return { ...initial, ...saved, chess: { ...initial.chess, ...(saved.chess ?? {}) }, reading: { ...initialReading, ...(saved.reading ?? {}) }, study: { ...initialStudy, ...(saved.study ?? {}) } }
   } catch {
     return initial
   }
@@ -313,10 +316,11 @@ export function dailyCues(s: PodiumState) {
     const today = dayKey()
     const r = s.reading ?? initialReading
     const sat = r.books.reduce((n, b) => n + b.sittings.filter((x) => x.day === today).length, 0)
+      + (s.study?.courses ?? []).reduce((n, c) => n + c.materials.reduce((k, m) => k + m.sessions.filter((x) => x.day === today).length, 0), 0)
     return [
       { id: 'xp', label: `Earn ${s.dailyGoalXp} XP`, value: s.cues.xp, target: s.dailyGoalXp },
-      { id: 'sitting', label: 'Finish today’s Sitting', value: sat, target: 1 },
-      { id: 'minutes', label: `Read for ${r.pace} minutes`, value: Math.floor((r.secondsByDay[today] ?? 0) / 60), target: r.pace, unit: 'm' },
+      { id: 'sitting', label: 'Finish a Sitting or Study Block', value: sat, target: 1 },
+      { id: 'minutes', label: `Read for ${r.pace} minutes`, value: Math.floor(((r.secondsByDay[today] ?? 0) + (s.study?.secondsByDay[today] ?? 0)) / 60), target: r.pace, unit: 'm' },
     ] as { id: string; label: string; value: number; target: number; unit?: string }[]
   }
   const third = s.focus === 'chess'

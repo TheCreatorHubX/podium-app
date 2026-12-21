@@ -22,15 +22,21 @@ import ReadingReview from './pages/ReadingReview'
 import ReadingBook from './pages/ReadingBook'
 import ReadingStats from './pages/ReadingStats'
 import ReadingBow from './pages/ReadingBow'
+import StudyHome from './pages/StudyHome'
+import StudySession from './pages/StudySession'
+import StudyReview from './pages/StudyReview'
+import StudyTest from './pages/StudyTest'
+import StudyCourse from './pages/StudyCourse'
 import CloudSync from './components/CloudSync'
 import { BookIcon, CuesIcon, KnightIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
 
 function TabBar() {
+  const loc = useLocation()
   return (
     <nav className="tabbar five six" aria-label="Main">
       <NavLink to="/" end><StageIcon />Stage</NavLink>
       <NavLink to="/chess" end><KnightIcon />Board</NavLink>
-      <NavLink to="/reading" end><BookIcon />Books</NavLink>
+      <NavLink to="/reading" end className={({ isActive }) => (isActive || loc.pathname === '/study' ? 'active' : '')}><BookIcon />Books</NavLink>
       <NavLink to="/mirror"><MirrorIcon />Mirror</NavLink>
       <NavLink to="/cues"><CuesIcon />Cues</NavLink>
       <NavLink to="/me"><MeIcon />Me</NavLink>
@@ -61,7 +67,7 @@ function Shell() {
     if (loc.pathname === '/' && state.onboarded && state.focus === 'reading') nav('/reading', { replace: true })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
   if (!state.onboarded && loc.pathname !== '/welcome' && loc.pathname !== '/admin') return <Navigate to="/welcome" replace />
-  const showTabs = ['/', '/chess', '/reading', '/mirror', '/cues', '/me'].includes(loc.pathname)
+  const showTabs = ['/', '/chess', '/reading', '/study', '/mirror', '/cues', '/me'].includes(loc.pathname)
   return (
     <div className="app">
       <Routes>
@@ -85,6 +91,11 @@ function Shell() {
         <Route path="/reading/book/:id" element={<ReadingBook />} />
         <Route path="/reading/stats" element={<ReadingStats />} />
         <Route path="/reading/bow/:id" element={<ReadingBow />} />
+        <Route path="/study" element={<StudyHome />} />
+        <Route path="/study/session/:courseId" element={<StudySession />} />
+        <Route path="/study/review" element={<StudyReview />} />
+        <Route path="/study/test/:courseId" element={<StudyTest />} />
+        <Route path="/study/course/:id" element={<StudyCourse />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {showTabs && <TabBar />}
