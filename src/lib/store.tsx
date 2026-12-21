@@ -55,6 +55,7 @@ export type Wing = 'stage' | 'chess' | 'reading'
 
 import type { ReadingState } from '../reading/types'
 import { initialStudy, type StudyState } from '../study/types'
+import { initialShelf, type ShelfState } from '../shelf/types'
 export const initialReading: ReadingState = { introSeen: false, pace: 10, books: [], review: [], secondsByDay: {}, wordsByDay: {}, reviewedDay: null, font: 19, serif: true }
 
 export interface PodiumState {
@@ -81,6 +82,8 @@ export interface PodiumState {
   chess: ChessState
   reading: ReadingState
   study: StudyState
+  /** Your Lessons: HTML lessons added as files */
+  shelf: ShelfState
   focus: Wing
 }
 
@@ -126,6 +129,7 @@ const initial: PodiumState = {
   chess: { introSeen: false, startRating: null, goal: 0, ratings: [], spotterBest: 0, spotterRuns: 0, daily: {}, games: { played: 0, won: 0, drawn: 0, lost: 0 }, level: null, elo: null, eloGames: 0 },
   reading: initialReading,
   study: initialStudy,
+  shelf: initialShelf,
   focus: 'stage',
 }
 
@@ -134,7 +138,7 @@ function load(): PodiumState {
     const raw = localStorage.getItem(STORAGE_KEY)
     if (!raw) return initial
     const saved = JSON.parse(raw)
-    return { ...initial, ...saved, chess: { ...initial.chess, ...(saved.chess ?? {}) }, reading: { ...initialReading, ...(saved.reading ?? {}) }, study: { ...initialStudy, ...(saved.study ?? {}) } }
+    return { ...initial, ...saved, chess: { ...initial.chess, ...(saved.chess ?? {}) }, reading: { ...initialReading, ...(saved.reading ?? {}) }, study: { ...initialStudy, ...(saved.study ?? {}) }, shelf: { ...initialShelf, ...(saved.shelf ?? {}) } }
   } catch {
     return initial
   }
@@ -317,10 +321,11 @@ export function dailyCues(s: PodiumState) {
     const r = s.reading ?? initialReading
     const sat = r.books.reduce((n, b) => n + b.sittings.filter((x) => x.day === today).length, 0)
       + (s.study?.courses ?? []).reduce((n, c) => n + c.materials.reduce((k, m) => k + m.sessions.filter((x) => x.day === today).length, 0), 0)
+      + (s.shelf?.files ?? []).reduce((n, f) => n + f.sittings.filter((x) => x.day === today).length, 0)
     return [
       { id: 'xp', label: `Earn ${s.dailyGoalXp} XP`, value: s.cues.xp, target: s.dailyGoalXp },
-      { id: 'sitting', label: 'Finish a Sitting or Study Block', value: sat, target: 1 },
-      { id: 'minutes', label: `Read for ${r.pace} minutes`, value: Math.floor(((r.secondsByDay[today] ?? 0) + (s.study?.secondsByDay[today] ?? 0)) / 60), target: r.pace, unit: 'm' },
+      { id: 'sitting', label: 'Finish a Sitting, Study Block or lesson', value: sat, target: 1 },
+      { id: 'minutes', label: `Read for ${r.pace} minutes`, value: Math.floor(((r.secondsByDay[today] ?? 0) + (s.study?.secondsByDay[today] ?? 0) + (s.shelf?.secondsByDay[today] ?? 0)) / 60), target: r.pace, unit: 'm' },
     ] as { id: string; label: string; value: number; target: number; unit?: string }[]
   }
   const third = s.focus === 'chess'
