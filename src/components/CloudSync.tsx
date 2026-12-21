@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { ACTS } from '../content'
 import { cloudEnabled, ensureSession, getUser, pushProfile, track } from '../lib/cloud'
+import { isInstalled, platform } from '../lib/device'
 import { useStore, type PodiumState } from '../lib/store'
 import { stateForCloud } from '../reading/cloud'
 
@@ -24,7 +25,7 @@ export default function CloudSync() {
 
   useEffect(() => {
     if (!cloudEnabled) return
-    void ensureSession().then(() => track('app_open', { path: location.pathname, standalone: matchMedia('(display-mode: standalone)').matches, width: innerWidth }))
+    void ensureSession().then(() => track('app_open', { path: location.pathname, standalone: isInstalled(), platform, width: innerWidth }))
   }, [])
 
   useEffect(() => {

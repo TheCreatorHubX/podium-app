@@ -31,6 +31,12 @@ npm run build    # static site in dist/
 
 Speech-to-text uses the browser's Web Speech API, so the Read-it transcript works in **Chrome, Edge and Safari**. Microphone and camera need HTTPS (or localhost).
 
+Android gives the microphone to either the recorder or the speech service, never both. So on Android a take catches **My words** (transcript, plus silent video) or **My voice** (recording); see `micIsExclusive` in `src/lib/recorder.ts`. iPhone and desktop catch both at once.
+
+## Install on a phone
+
+The same link works everywhere. Android browsers get an Install button; iPhone shows the Share, Add to Home Screen steps (`src/components/InstallCard.tsx`). On iPhone the installed app has its own storage, separate from Safari.
+
 ## Deploy
 
 It's a static site. On Vercel or Netlify, import the repo; build command `npm run build`, output `dist`. SPA rewrites are already configured (`vercel.json`, `public/_redirects`).

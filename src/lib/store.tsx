@@ -25,6 +25,8 @@ export interface TakeRecord {
   structure: number | null
   presence: number | null
   rehearsal?: string
+  /** Recorded without a transcript, so word counts mean nothing. */
+  noText?: boolean
 }
 
 export interface CueProgress {
@@ -288,12 +290,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const perMin = t.fillers / Math.max(t.seconds / 60, 0.25)
       const pb = next.personalBests
       next.personalBests = {
-        fewestFillersPerMin: t.seconds >= 30 && (pb.fewestFillersPerMin === null || perMin < pb.fewestFillersPerMin) ? perMin : pb.fewestFillersPerMin,
+        fewestFillersPerMin: t.seconds >= 30 && !t.noText && (pb.fewestFillersPerMin === null || perMin < pb.fewestFillersPerMin) ? perMin : pb.fewestFillersPerMin,
         longestTakeSecs: Math.max(pb.longestTakeSecs, t.seconds),
       }
       next.takes = [t, ...state.takes].slice(0, 50)
       setState(next)
-      track('take_saved', { seconds: t.seconds, wpm: t.wpm, fillers: t.fillers, hedges: t.hedges, clarity: t.clarity, delivery: t.delivery, structure: t.structure, presence: t.presence, rehearsal: t.rehearsal ?? null })
+      track('take_saved', { seconds: t.seconds, ...(t.noText ? {} : { wpm: t.wpm, fillers: t.fillers, hedges: t.hedges, clarity: t.clarity, delivery: t.delivery }), structure: t.structure, presence: t.presence, rehearsal: t.rehearsal ?? null })
       return { streakExtended, newStreak: next.streak, milestone }
     },
     practice: (xp, change) => {

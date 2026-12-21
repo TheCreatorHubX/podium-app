@@ -5,7 +5,7 @@ import { Character } from '../components/Characters'
 import { MicIcon, StopIcon } from '../components/Icons'
 import { MIRROR_PROMPTS } from '../content/act1'
 import { ACTS } from '../content'
-import { useRecorder, transcriptionSupported, fmtTime, type Take } from '../lib/recorder'
+import { useRecorder, transcriptionSupported, micIsExclusive, fmtTime, type Catch, type Take } from '../lib/recorder'
 import { audioMetrics, clarityScore, deliveryScore, paceLabel, textMetrics, tokenize, type AudioMetrics, type TextMetrics } from '../lib/analyze'
 import { useStore } from '../lib/store'
 import type { CurtainCallState } from './CurtainCall'
@@ -32,7 +32,8 @@ export default function Mirror() {
   const [useVideo, setUseVideo] = useState(true)
   const [phase, setPhase] = useState<Phase>('setup')
   const [think, setThink] = useState(10)
-  const rec = useRecorder({ video: useVideo, maxSeconds: length })
+  const [want, setWant] = useState<Catch>('words')
+  const rec = useRecorder({ video: useVideo, maxSeconds: length, want })
   const live = useRef<HTMLVideoElement>(null)
 
   useEffect(() => {
@@ -94,6 +95,18 @@ export default function Mirror() {
               Camera on
               <input type="checkbox" checked={useVideo} onChange={(e) => setUseVideo(e.target.checked)} style={{ width: 24, height: 24, accentColor: '#FBB000' }} />
             </label>
+            {micIsExclusive && transcriptionSupported() && (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }} role="radiogroup" aria-label="What to catch">
+                  {([['words', 'My words', 'Read it back, count fillers, check pace'], ['voice', 'My voice', 'Listen back, check pauses and pitch']] as const).map(([id, title, sub]) => (
+                    <button key={id} role="radio" aria-checked={want === id} className={`option ${want === id ? 'selected' : ''}`} style={{ padding: 12 }} onClick={() => setWant(id)}>
+                      <span style={{ display: 'block', fontWeight: 800 }}>{title}</span><span className="small muted" style={{ fontWeight: 500 }}>{sub}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="small muted" style={{ margin: 0 }}>Android can do one of these at a time. For the full picture, give the same speech twice.</p>
+              </div>
+            )}
             {!transcriptionSupported() && <p className="small" style={{ color: '#ff8a8c', margin: 0 }}>This browser can’t transcribe speech. Use Chrome, Edge or Safari for the Read-it view.</p>}
             {rec.error && <p className="small" style={{ color: '#ff8a8c', margin: 0 }}>{rec.error}</p>}
             <button className="btn red" onClick={() => { setThink(10); setPhase('think') }}>Take the stage</button>
@@ -105,11 +118,11 @@ export default function Mirror() {
                   <div key={t.id} className="card" style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 700, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{t.prompt}</div>
-                      <div className="muted small">{new Date(t.at).toLocaleDateString()} · {fmtTime(t.seconds)} · {t.wpm} wpm</div>
+                      <div className="muted small">{new Date(t.at).toLocaleDateString()} · {fmtTime(t.seconds)}{!t.noText && ` · ${t.wpm} wpm`}</div>
                     </div>
                     <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                      <div style={{ fontWeight: 800, color: 'var(--amber)' }}>{t.fillers} fillers</div>
-                      <div className="muted small">Clarity {t.clarity}</div>
+                      <div style={{ fontWeight: 800, color: 'var(--amber)' }}>{t.noText ? 'Voice' : `${t.fillers} fillers`}</div>
+                      {!t.noText && <div className="muted small">Clarity {t.clarity}</div>}
                     </div>
                   </div>
                 ))}
@@ -165,7 +178,7 @@ function Waveform({ take, audio }: { take: Take; audio: AudioMetrics }) {
 }
 
 function Review({ take, prompt, onRetake, onSave }: { take: Take; prompt: string; onRetake: () => void; onSave: (cc: CurtainCallState, t: Parameters<ReturnType<typeof useStore>['addTake']>[0]) => void }) {
-  const [tab, setTab] = useState<'read' | 'hear' | 'see'>('read')
+  const [tab, setTab] = useState<'read' | 'hear' | 'see'>(take.caught === 'voice' ? 'hear' : 'read')
   const [structure, setStructure] = useState(STRUCTURE.map(() => false))
   const [presence, setPresence] = useState(PRESENCE.map(() => false))
   const text: TextMetrics = useMemo(() => textMetrics(take.transcript, take.seconds), [take])
@@ -177,7 +190,8 @@ function Review({ take, prompt, onRetake, onSave }: { take: Take; prompt: string
   const structureScore = Math.round((structure.filter(Boolean).length / STRUCTURE.length) * 100)
   const presenceScore = take.video ? Math.round((presence.filter(Boolean).length / PRESENCE.length) * 100) : null
 
-  const tip = !heard ? 'No words were picked up this time, so Clarity and Delivery are blank. Check your microphone, or use Chrome, Edge or Safari.'
+  const tip = take.caught === 'voice' ? 'This take caught your voice only. Listen once for pauses, then once for pitch. Next, do a “My words” take to count fillers and check your pace.'
+    : !heard ? 'No words were picked up this time, so Clarity and Delivery are blank. Check your microphone, or use Chrome, Edge or Safari.'
     : text.fillersPerMin > 2
     ? `About ${text.fillersPerMin} fillers a minute. Next take: when a filler is coming, close your mouth and pause for one beat instead.`
     : text.hedges > 2 ? 'Hedges like “kind of” and “I think” make good ideas sound unsure. Say it once, plainly.'
@@ -197,8 +211,8 @@ function Review({ take, prompt, onRetake, onSave }: { take: Take; prompt: string
       </div>
 
       <div className="tabs" role="tablist">
-        <button role="tab" aria-selected={tab === 'read'} onClick={() => setTab('read')}>Read it</button>
-        <button role="tab" aria-selected={tab === 'hear'} onClick={() => setTab('hear')}>Hear it</button>
+        <button role="tab" aria-selected={tab === 'read'} onClick={() => setTab('read')} disabled={take.caught === 'voice'} style={take.caught === 'voice' ? { opacity: 0.4 } : undefined}>Read it</button>
+        <button role="tab" aria-selected={tab === 'hear'} onClick={() => setTab('hear')} disabled={take.caught === 'words'} style={take.caught === 'words' ? { opacity: 0.4 } : undefined}>Hear it</button>
         <button role="tab" aria-selected={tab === 'see'} onClick={() => setTab('see')} disabled={!take.video} style={!take.video ? { opacity: 0.4 } : undefined}>See it</button>
       </div>
 
@@ -233,12 +247,12 @@ function Review({ take, prompt, onRetake, onSave }: { take: Take; prompt: string
       )}
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 8 }}>
-        <div className="metric"><b>{text.wpm}</b><span>words/min</span></div>
-        <div className="metric"><b style={{ color: 'var(--amber)' }}>{text.fillers}</b><span>fillers</span></div>
-        <div className="metric"><b style={{ color: '#ff6b6e' }}>{text.hedges}</b><span>hedges</span></div>
+        <div className="metric"><b>{heard ? text.wpm : '–'}</b><span>words/min</span></div>
+        <div className="metric"><b style={{ color: 'var(--amber)' }}>{heard ? text.fillers : '–'}</b><span>fillers</span></div>
+        <div className="metric"><b style={{ color: '#ff6b6e' }}>{heard ? text.hedges : '–'}</b><span>hedges</span></div>
         <div className="metric"><b style={{ color: 'var(--teal)' }}>{audio.available ? audio.pauses : '–'}</b><span>pauses</span></div>
       </div>
-      <p className="small muted" style={{ margin: 0 }}>Pace: {paceLabel(text.wpm)}.{audio.available ? ` Pitch range ${audio.pitchVariety} semitones.` : ''}</p>
+      <p className="small muted" style={{ margin: 0 }}>{heard && `Pace: ${paceLabel(text.wpm)}.`}{audio.available ? ` Pitch range ${audio.pitchVariety} semitones.` : ''}</p>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="eyebrow">Scorecard</div>
@@ -271,8 +285,8 @@ function Review({ take, prompt, onRetake, onSave }: { take: Take; prompt: string
         <button className="btn" onClick={() => {
           const xp = 15 + Math.round(take.seconds / 10)
           onSave(
-            { kind: 'take', title: prompt, xp, seconds: Math.round(take.seconds), fillers: text.fillers, wpm: text.wpm, streakExtended: false, newStreak: 0, milestone: null },
-            { id: crypto.randomUUID(), at: Date.now(), prompt, seconds: Math.round(take.seconds), wpm: text.wpm, fillers: text.fillers, hedges: text.hedges, clarity: clarity ?? 0, delivery: delivery ?? 0, structure: structureScore, presence: presenceScore },
+            { kind: 'take', title: prompt, xp, seconds: Math.round(take.seconds), fillers: heard ? text.fillers : undefined, wpm: text.wpm, streakExtended: false, newStreak: 0, milestone: null },
+            { id: crypto.randomUUID(), at: Date.now(), prompt, seconds: Math.round(take.seconds), wpm: text.wpm, fillers: text.fillers, hedges: text.hedges, clarity: clarity ?? 0, delivery: delivery ?? 0, structure: structureScore, presence: presenceScore, ...(heard ? {} : { noText: true }) },
           )
         }}>Save take</button>
       </div>

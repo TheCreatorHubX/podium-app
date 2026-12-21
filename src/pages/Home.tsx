@@ -1,6 +1,7 @@
 import { Fragment, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/TopBar'
+import InstallCard from '../components/InstallCard'
 import { ACTS, ACT_TITLES } from '../content'
 import { useStore } from '../lib/store'
 import { isAdmin } from '../lib/admin'
@@ -26,6 +27,7 @@ export default function Home() {
     <>
       <TopBar />
       <div className="screen" style={{ paddingTop: 6 }}>
+        <InstallCard dismissible />
         {admin && <button className="btn ghost" onClick={() => nav('/admin')} style={{ padding: '8px 12px', fontSize: 13 }}>Backstage: course inspector</button>}
         <div className="unit-banner" style={{ position: 'sticky', top: 8, zIndex: 4 }}>
           <div>

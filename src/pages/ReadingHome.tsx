@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import TopBar from '../components/TopBar'
+import InstallCard from '../components/InstallCard'
 import { Character } from '../components/Characters'
 import { CheckIcon, LockIcon, StarIcon } from '../components/Icons'
 import { addDays, dayKey, useStore } from '../lib/store'
@@ -150,6 +151,7 @@ export default function ReadingHome() {
     <>
       <TopBar />
       <div className="screen" style={{ paddingTop: 6 }}>
+        <InstallCard dismissible />
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <Character id="adaeze" size={74} />
           <div style={{ flex: 1 }}>

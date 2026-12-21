@@ -63,7 +63,7 @@ export default function CurtainCall() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10, width: '100%' }}>
             <div className="statbox pop" style={{ borderColor: 'var(--amber)', animationDelay: '.3s' }}><div className="h" style={{ background: 'var(--amber)', color: 'var(--ink)' }}>TOTAL XP</div><div className="v">+{r.xp}</div></div>
             {r.kind === 'take'
-              ? <div className="statbox pop" style={{ borderColor: 'var(--teal)', animationDelay: '.45s' }}><div className="h" style={{ background: 'var(--teal)', color: '#0b2b28' }}>FILLERS</div><div className="v">{r.fillers ?? 0}</div></div>
+              ? <div className="statbox pop" style={{ borderColor: 'var(--teal)', animationDelay: '.45s' }}><div className="h" style={{ background: 'var(--teal)', color: '#0b2b28' }}>FILLERS</div><div className="v">{r.fillers ?? '–'}</div></div>
               : <div className="statbox pop" style={{ borderColor: 'var(--teal)', animationDelay: '.45s' }}><div className="h" style={{ background: 'var(--teal)', color: '#0b2b28' }}>{readWing ? 'RECALL' : 'ACCURACY'}</div><div className="v">{r.accuracy}%</div></div>}
             <div className="statbox pop" style={{ borderColor: 'var(--cream)', animationDelay: '.6s' }}><div className="h" style={{ background: 'var(--cream)', color: 'var(--stage)' }}>TIME</div><div className="v">{fmtTime(r.seconds)}</div></div>
           </div>
