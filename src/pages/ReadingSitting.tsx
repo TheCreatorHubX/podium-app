@@ -16,10 +16,10 @@ import type { CurtainCallState } from './CurtainCall'
 type Phase = 'read' | 'recall' | 'takeaway' | 'try'
 
 /** The reading page: the book's own words, with tap-to-highlight, size controls and listen mode. */
-export function Page({ blocks, start, end, book, onToggle, font, serif, speakingAt }: {
-  blocks: Block[]; start: number; end: number; book: BookMeta; onToggle?: (h: Highlight) => void; font: number; serif: boolean; speakingAt: number | null
+export function Page({ blocks, start, end, highlights, onToggle, font, serif, speakingAt }: {
+  blocks: Block[]; start: number; end: number; highlights: Highlight[]; onToggle?: (h: Highlight) => void; font: number; serif: boolean; speakingAt: number | null
 }) {
-  const marked = useMemo(() => new Set(book.highlights.map((h) => h.id)), [book.highlights])
+  const marked = useMemo(() => new Set(highlights.map((h) => h.id)), [highlights])
   const out = []
   for (let i = start; i < end; i++) {
     const b = blocks[i]
@@ -229,7 +229,7 @@ export default function ReadingSitting() {
           <div className="muted small" style={{ marginTop: 2 }}>{book.title} · {ch?.title}</div>
         </div>
         {!re && book.sittings.length < 2 && <div className="small" style={{ padding: '8px 12px', borderRadius: 12, background: 'rgba(251,176,0,.1)', color: 'var(--text-2)' }}>Tip: tap any sentence that matters to highlight it. Your highlights come back in your Daily Review so they stick.</div>}
-        <Page blocks={text.blocks} start={sitting.start} end={sitting.end} book={book} onToggle={toggle} font={r.font} serif={r.serif} speakingAt={speakingAt} />
+        <Page blocks={text.blocks} start={sitting.start} end={sitting.end} highlights={book.highlights} onToggle={toggle} font={r.font} serif={r.serif} speakingAt={speakingAt} />
         <div ref={sentinel} />
         <div className="feedback" style={{ background: 'color-mix(in srgb, var(--stage) 94%, transparent)', borderTop: '1px solid var(--line)' }}>
           <button className="btn" disabled={!atEnd} onClick={() => { speechSynthesis?.cancel(); setSpeakingAt(null); if (re) { finish(); return } if (qs.length) { setPhase('recall'); sfx.swoosh(); scrollTo(0, 0) } else setPhase('takeaway') }}>

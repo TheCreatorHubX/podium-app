@@ -1,5 +1,5 @@
 // Turns an uploaded book into clean blocks of its own text, entirely on the device.
-// PDF (pdf.js), EPUB and Word (unzipped here), and plain text. Nothing is sent anywhere.
+// PDF (pdf.js), EPUB, Word and PowerPoint (unzipped here), and plain text. Nothing is sent anywhere.
 import type { Block, Chapter, Extracted } from './types'
 
 export class ExtractError extends Error {}
@@ -16,8 +16,9 @@ export async function extractBook(file: File, onProgress?: (p: number) => void):
   if (name.endsWith('.pdf') || file.type === 'application/pdf') { format = 'pdf'; out = await fromPdf(buf, onProgress) }
   else if (name.endsWith('.epub')) { format = 'epub'; out = await fromEpub(buf) }
   else if (name.endsWith('.docx')) { format = 'docx'; out = await fromDocx(buf) }
+  else if (name.endsWith('.pptx')) { format = 'pptx'; out = await fromPptx(buf) }
   else if (name.endsWith('.txt') || name.endsWith('.md') || file.type.startsWith('text/')) { format = 'txt'; out = fromText(new TextDecoder().decode(buf)) }
-  else throw new ExtractError('That file type is not supported yet. Use a PDF, EPUB, Word (.docx) or text file.')
+  else throw new ExtractError('That file type is not supported yet. Use a PDF, EPUB, Word (.docx), PowerPoint (.pptx) or text file.')
 
   const blocks: Block[] = []
   // raw block index -> cleaned block index, so chapter marks still point at the right place
@@ -35,7 +36,8 @@ export async function extractBook(file: File, onProgress?: (p: number) => void):
     blocks.push(b)
   }
   const words = blocks.reduce((n, b) => n + countWords(b.t), 0)
-  if (words < 300) throw new ExtractError(format === 'pdf'
+  // slides carry few words, so a short deck is still worth studying
+  if (words < (format === 'pptx' ? 60 : 300)) throw new ExtractError(format === 'pdf'
     ? 'We could not find text in this PDF. It may be scanned pictures of pages. Support for scanned books is coming in the next update.'
     : 'We could not find enough text in this file to make a book from it.')
   const title = (out.title || stripExt(file.name)).trim().slice(0, 140)
@@ -361,6 +363,52 @@ async function fromDocx(buf: ArrayBuffer) {
     blocks.push(hm ? { k: 'h', t, l: hm[2] ? 1 : Number(hm[1]) } : { k: 'p', t })
   }
   return { title: (coreDoc && byTag(coreDoc, 'title')[0]?.textContent) || '', author: (coreDoc && byTag(coreDoc, 'creator')[0]?.textContent) || '', blocks }
+}
+
+/* ---------------------------------------------------------------- PowerPoint */
+
+/** Each slide becomes its title (a heading) and its lines. Topics are groups of slides of about 500 words. */
+async function fromPptx(buf: ArrayBuffer) {
+  const zip = await unzip(buf)
+  const slides = Object.keys(zip.files).filter((n) => /^ppt\/slides\/slide\d+\.xml$/.test(n))
+    .sort((a, b) => Number(/(\d+)\.xml$/.exec(a)![1]) - Number(/(\d+)\.xml$/.exec(b)![1]))
+  if (!slides.length) throw new ExtractError('This PowerPoint file has no slides we can read.')
+  const core = await zip.file('docProps/core.xml')?.async('string')
+  const coreDoc = core ? parseXml(core) : null
+  const blocks: Block[] = []
+  const marks: number[] = []
+  let acc = 0
+  for (const [i, path] of slides.entries()) {
+    const doc = parseXml((await zip.file(path)?.async('string')) ?? '')
+    let title = ''
+    const lines: string[] = []
+    for (const sp of byTag(doc, 'sp')) {
+      const ph = byTag(sp, 'ph')[0]?.getAttribute('type') ?? ''
+      const paras = byTag(sp, 'p').map((p) => byTag(p, 't').map((t) => t.textContent ?? '').join('')).map((t) => t.trim()).filter(Boolean)
+      if (!paras.length) continue
+      if (/title/i.test(ph) && !title) title = paras.join(' ')
+      else if (ph !== 'sldNum' && ph !== 'dt' && ph !== 'ftr') lines.push(...paras)
+    }
+    // notes under the slide often carry the lecturer's explanation
+    const rel = await zip.file(path.replace('slides/', 'slides/_rels/') + '.rels')?.async('string')
+    const notesTarget = rel ? /Target="\.\.\/notesSlides\/(notesSlide\d+\.xml)"/.exec(rel)?.[1] : undefined
+    if (notesTarget) {
+      const nd = parseXml((await zip.file(`ppt/notesSlides/${notesTarget}`)?.async('string')) ?? '')
+      for (const sp of byTag(nd, 'sp')) {
+        if (byTag(sp, 'ph')[0]?.getAttribute('type') !== 'body') continue
+        const t = byTag(sp, 'p').map((p) => byTag(p, 't').map((x) => x.textContent ?? '').join('')).join(' ').trim()
+        if (t) lines.push(t)
+      }
+    }
+    if (!title && !lines.length) continue
+    const words = countWords(title + ' ' + lines.join(' '))
+    if (!blocks.length || acc >= 500) { marks.push(blocks.length); acc = 0 }
+    acc += words
+    blocks.push({ k: 'h', t: title || `Slide ${i + 1}`, l: 2 })
+    // a bullet without a full stop still reads as its own sentence
+    for (const l of lines) blocks.push({ k: 'p', t: /[.!?:;]$/.test(l) ? l : `${l}.` })
+  }
+  return { title: (coreDoc && byTag(coreDoc, 'title')[0]?.textContent) || '', author: (coreDoc && byTag(coreDoc, 'creator')[0]?.textContent) || '', blocks, marks: marks.length >= 2 ? marks : undefined }
 }
 
 /* ---------------------------------------------------------------- text */

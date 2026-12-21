@@ -10,13 +10,14 @@ import * as sfx from '../lib/sound'
 import AddBook, { ACCEPT } from '../reading/AddBook'
 import BookCover from '../reading/BookCover'
 import { useBookText, forgetBook } from '../reading/useBook'
-import { dueCards, finishedCount, patchBook, readingDays, upNext } from '../reading/actions'
+import { dueCards, finishedCount, patchBook, readingDays, removeBook, setStatus, upNext } from '../reading/actions'
+import RoomSwitch from '../study/RoomSwitch'
 import { chapterOf, finishDate, isSkipped, minutesFor, niceDate, openSlots, percent, planSittings, type Sitting } from '../reading/plan'
 import { extractBook } from '../reading/extract'
-import { saveText } from '../reading/storage'
+import { deleteText, saveText } from '../reading/storage'
 import { PACES, type BookMeta } from '../reading/types'
 
-function Ring({ pct, size = 64 }: { pct: number; size?: number }) {
+export function Ring({ pct, size = 64 }: { pct: number; size?: number }) {
   const r = size / 2 - 5
   const c = 2 * Math.PI * r
   return (
@@ -113,7 +114,7 @@ export default function ReadingHome() {
   const open = r.books.filter((b) => b.status === 'reading')
   const [sel, setSel] = useState<string | null>(open[0]?.id ?? null)
   const book = open.find((b) => b.id === sel) ?? open[0]
-  const [modal, setModal] = useState<null | 'add' | 'intro' | 'pace' | 'locked'>(r.introSeen || r.books.length ? null : 'intro')
+  const [modal, setModal] = useState<null | 'add' | 'intro' | 'pace' | 'locked' | 'delete'>(r.introSeen || r.books.length ? null : 'intro')
   const { book: text, missing } = useBookText(book?.id)
 
   useEffect(() => { if (state.focus !== 'reading') update((s) => ({ ...s, focus: 'reading' })) }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -158,6 +159,8 @@ export default function ReadingHome() {
           </div>
         </div>
 
+        <RoomSwitch on="books" />
+
         {open.length > 1 && (
           <div className="tabs" style={{ gridTemplateColumns: `repeat(${open.length}, minmax(0, 1fr))` }} role="tablist">
             {open.map((b) => <button key={b.id} role="tab" aria-selected={b.id === book?.id} onClick={() => setSel(b.id)} style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', padding: '0 8px' }}>{b.title}</button>)}
@@ -197,6 +200,7 @@ export default function ReadingHome() {
                 </button>
               )}
               {doneToday && <div className="small" style={{ textAlign: 'center', color: 'var(--teal)', fontWeight: 700, marginTop: -4 }}>Today’s reading is done. Your streak is safe.</div>}
+              <button className="link-btn" style={{ padding: 0, marginTop: -6, fontSize: 12 }} onClick={() => setModal('delete')}>Not for me · delete this book</button>
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
@@ -292,6 +296,26 @@ export default function ReadingHome() {
                 </button>
               )
             })}
+          </div>
+        </div>
+      )}
+      {modal === 'delete' && book && (
+        <div className="modal-bg" onClick={() => setModal(null)}>
+          <div className="modal" onClick={(e) => e.stopPropagation()}>
+            <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+              <Character id="adaeze" mood="sad" size={80} />
+              <h2 className="display" style={{ fontSize: 22 }}>Delete “{book.title}”?</h2>
+            </div>
+            <p className="small muted" style={{ margin: 0 }}>It is fine to stop a book that is not for you. Deleting removes it, its highlights and notes from this phone{next.length ? ', and your Up Next book opens' : ', and frees the slot for a new one'}. Your streak and XP stay.</p>
+            <button className="btn" onClick={() => setModal(null)}>Keep reading it</button>
+            <button className="btn ghost" onClick={async () => {
+              const id = book.id
+              await deleteText(id); forgetBook(id)
+              update((s) => removeBook(s, id))
+              track('book_removed', { bookId: id, pct: percent(book), from: 'home' })
+              setSel(null); setModal(null)
+            }}>Delete it</button>
+            <button className="link-btn" onClick={() => { update((s) => setStatus(s, book.id, 'shelved')); track('book_put_down', { bookId: book.id, pct: percent(book) }); setSel(null); setModal(null) }}>Put it down instead (keeps my place)</button>
           </div>
         </div>
       )}
