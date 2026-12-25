@@ -263,3 +263,18 @@ video { width: 100%; border-radius: 18px; background: #000; max-height: 46vh; }
 .hl.dot.cap.toned::after { width: 92%; height: 92%; background: transparent; border: 6px solid var(--t); box-shadow: none; }
 .game-nav { display: flex; align-items: center; gap: 6px; }
 .game-nav .btn { width: 44px; height: 40px; padding: 0; flex: none; font-size: 15px; }
+
+/* ---------- Video Room ---------- */
+.video-room .card:not([hidden]) { display: flex; flex-direction: column; gap: 14px; }
+.video-room video, .video-room canvas:not([hidden]) { display: block; width: auto; max-width: 100%; height: 56vh; max-height: none; aspect-ratio: 9 / 16; margin: 0 auto; border-radius: 18px; background: #1c0203; }
+.video-room progress { width: 100%; height: 12px; accent-color: var(--amber); }
+.video-room .ask { display: flex; flex-direction: column; gap: 8px; font-weight: 700; }
+.video-room .ask input { width: 100%; border-radius: 16px; border: 2px solid var(--line); background: var(--stage-2); color: var(--cream); font: 500 16px/1.5 var(--body); padding: 14px; }
+.video-room .pick { position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.video-room .pick span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.video-room .pick input { position: absolute; inset: 0; opacity: 0; font-size: 100px; cursor: pointer; }
+.video-room .pick:focus-within { outline: 3px solid var(--amber); outline-offset: 2px; }
+.video-room dl { margin: 0; display: grid; gap: 8px; }
+.video-room dl > div { display: flex; justify-content: space-between; gap: 16px; }
+.video-room dt { color: var(--text-3); }
+.video-room dd { margin: 0; font-weight: 700; text-align: right; }

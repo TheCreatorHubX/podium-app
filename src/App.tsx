@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { lazy, Suspense, useEffect, useRef } from 'react'
 import { press, tap } from './lib/sound'
 import { BrowserRouter, Navigate, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { StoreProvider, useStore } from './lib/store'
@@ -31,6 +31,9 @@ import LessonsHome from './pages/LessonsHome'
 import LessonView from './pages/LessonView'
 import CloudSync from './components/CloudSync'
 import { BookIcon, CuesIcon, KnightIcon, MeIcon, MirrorIcon, StageIcon } from './components/Icons'
+
+// Loaded only when opened: the video tools are large and most people never need them.
+const VideoRoom = lazy(() => import('./pages/VideoRoom'))
 
 function TabBar() {
   const loc = useLocation()
@@ -68,7 +71,7 @@ function Shell() {
     if (loc.pathname === '/' && state.onboarded && state.focus === 'chess') nav('/chess', { replace: true })
     if (loc.pathname === '/' && state.onboarded && state.focus === 'reading') nav('/reading', { replace: true })
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!state.onboarded && loc.pathname !== '/welcome' && loc.pathname !== '/admin') return <Navigate to="/welcome" replace />
+  if (!state.onboarded && loc.pathname !== '/welcome' && loc.pathname !== '/admin' && loc.pathname !== '/video') return <Navigate to="/welcome" replace />
   const showTabs = ['/', '/chess', '/reading', '/study', '/lessons', '/mirror', '/cues', '/me'].includes(loc.pathname)
   return (
     <div className="app">
@@ -100,6 +103,7 @@ function Shell() {
         <Route path="/study/course/:id" element={<StudyCourse />} />
         <Route path="/lessons" element={<LessonsHome />} />
         <Route path="/lessons/:id" element={<LessonView />} />
+        <Route path="/video" element={<Suspense fallback={<div className="screen muted">Opening the Video Room…</div>}><VideoRoom /></Suspense>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       {showTabs && <TabBar />}

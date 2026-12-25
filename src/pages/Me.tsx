@@ -6,6 +6,7 @@ import { fmtTime } from '../lib/recorder'
 import { useState } from 'react'
 import InstallCard from '../components/InstallCard'
 import Account from '../components/Account'
+import { isAdmin } from '../lib/admin'
 import { setSoundOn, soundOn, unlock } from '../lib/sound'
 
 export default function Me() {
@@ -82,6 +83,7 @@ export default function Me() {
           <input type="checkbox" checked={state.theme === 'light'} onChange={(e) => update((s) => ({ ...s, theme: e.target.checked ? 'light' : 'dark' }))} style={{ width: 24, height: 24, accentColor: '#FBB000' }} />
         </label>
         <button className="link-btn" onClick={() => { if (confirm('Erase all progress on this device?')) reset() }}>Reset my progress</button>
+        {isAdmin() && <Link to="/video" className="link-btn" style={{ textAlign: 'center' }}>Video Room (test)</Link>}
         <Link to="/admin" className="link-btn" style={{ textAlign: 'center', opacity: 0.6 }}>Backstage (admin)</Link>
       </div>
     </>
