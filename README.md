@@ -49,6 +49,15 @@ It's a static site. On Vercel or Netlify, import the repo; build command `npm ru
 - `src/lib/analyze.ts`: filler, hedge, pace, pause and pitch analysis
 - `src/lib/store.tsx`: XP, streak, Breath, cues
 
+## Video Room (test)
+
+`/video` tests editing video on the phone itself. It is linked from Me only in admin mode, and the link opens for anyone who has it.
+
+- **Edit my clip** (`src/video/clip.ts`): cuts the speaker out, puts them in the studio room, adds a word behind and the star in front, and exports 1080 x 1920. Uses Mediabunny and MediaPipe; nothing is uploaded.
+- **New animation** (`src/video/make.ts`): Gemini writes a scene as canvas code for one line of speech, sees eight frames of it and improves it, then the phone draws and exports it. It uses the person's own free key, kept only in that browser. They can also carry the brief to Claude and paste the answer.
+- Scene code runs in a worker (`stage.worker.ts`) with the helpers in `kit.js`. `brief.ts` holds the instructions and `example.ts` the quality bar.
+- Needs iOS 16.4 or later, or a current Chrome.
+
 ## Admin and the database
 
 - `/admin` opens Backstage (code: set `VITE_ADMIN_CODE`, default `podium-backstage`). The Course tab previews any lesson out of order, without spending Breath or saving progress.
