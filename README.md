@@ -51,11 +51,14 @@ It's a static site. On Vercel or Netlify, import the repo; build command `npm ru
 
 ## Video Room (test)
 
-`/video` tests editing video on the phone itself. It is linked from Me only in admin mode, and the link opens for anyone who has it.
+`/video` edits a video of someone talking, on the phone itself. It is linked from Me only in admin mode, and the link opens for anyone who has it. The person approves or changes each step: two questions, first cut, animation plan, opening, full video.
 
-- **Edit my clip** (`src/video/clip.ts`): cuts the speaker out, puts them in the studio room, adds a word behind and the star in front, and exports 1080 x 1920. Uses Mediabunny and MediaPipe; nothing is uploaded.
-- **New animation** (`src/video/make.ts`): Gemini writes a scene as canvas code for one line of speech, sees eight frames of it and improves it, then the phone draws and exports it. It uses the person's own free key, kept only in that browser. They can also carry the brief to Claude and paste the answer.
-- Scene code runs in a worker (`stage.worker.ts`) with the helpers in `kit.js`. `brief.ts` holds the instructions and `example.ts` the quality bar.
+- `src/video/edit.ts` holds the steps in order. `project.ts` keeps the edit in IndexedDB, so a closed tab carries on where it was.
+- `brain.ts` talks to Gemini with the person's own free key, kept only in that browser. It moves to the next model when one runs out of free requests. Google gets the sound, the words and pictures of the animations, never the picture of the person. `direct.ts` holds everything it is asked.
+- `cut.ts` turns word times into the cut. `sound.ts` cleans, cuts, speeds up and levels the voice. `reel.ts` cuts the speaker out, sets them in the studio room, and films the result at 1080 x 1920.
+- Scenes are canvas code written for that video. They run in a worker (`stage.worker.ts`) with the helpers in `kit.js`; `example.ts` is the quality bar.
+- `src/video/denoise` and `public/video/denoise-3.bin` are [DeepFilterNet 3](https://github.com/Rikorose/DeepFilterNet) (MIT or Apache 2.0), built from its `libDF` crate with the `wasm` feature minus `default-model`, `+simd128`, and wasm-bindgen 0.2.92 (`--target web`).
+- Files in `public/video` are cached for good, so a new version needs a new name.
 - Needs iOS 16.4 or later, or a current Chrome.
 
 ## Admin and the database

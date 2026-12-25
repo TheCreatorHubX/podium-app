@@ -278,3 +278,17 @@ video { width: 100%; border-radius: 18px; background: #000; max-height: 46vh; }
 .video-room dl > div { display: flex; justify-content: space-between; gap: 16px; }
 .video-room dt { color: var(--text-3); }
 .video-room dd { margin: 0; font-weight: 700; text-align: right; }
+.video-room textarea { width: 100%; }
+.video-room .steps { display: flex; gap: 6px; list-style: none; margin: 0; padding: 0; }
+.video-room .steps li { flex: 1; padding-top: 8px; border-top: 4px solid var(--line); font-size: 12px; font-weight: 700; color: var(--text-4); text-align: center; }
+.video-room .steps li[data-done], .video-room .steps li[aria-current] { border-color: var(--amber); }
+.video-room .steps li[aria-current] { color: var(--amber); }
+.video-room .how { margin: 0; padding-left: 22px; display: grid; gap: 8px; }
+.video-room .beats { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.video-room .beats li { display: grid; gap: 6px; padding-top: 16px; border-top: 1px solid var(--line); }
+.video-room .choose { margin: 0; min-width: 0; }
+.video-room .choose legend { float: left; width: 100%; padding: 0; font-weight: 700; font-size: 18px; }
+.video-room .choose label { display: flex; gap: 12px; align-items: center; min-height: 48px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 14px; }
+.video-room .choose label:has(:checked) { border-color: var(--amber); }
+.video-room .choose input { accent-color: var(--amber); width: 20px; height: 20px; flex: none; }
+.video-room details summary { font-weight: 700; padding: 8px 0; }
